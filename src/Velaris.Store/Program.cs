@@ -16,6 +16,10 @@ builder.Services.AddDbContext<VelarisDbContext>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<WishlistService>();
+builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<CouponService>();
+builder.Services.AddScoped<StripeWebhookService>();
+builder.Services.AddScoped<OrderWorkflowService>();
 
 // Add Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
