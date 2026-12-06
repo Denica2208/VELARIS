@@ -99,6 +99,13 @@
                     <span>Subtotal</span>
                     <span class="font-bold text-white">@Model.Order.Subtotal.ToString("F2") RON</span>
                 </div>
+                @if (Model.Order.DiscountAmount > 0)
+                {
+                    <div class="flex justify-between text-emerald-400 font-bold">
+                        <span>Discount Promo (@Model.Order.PromoCodeUsed)</span>
+                        <span>-@Model.Order.DiscountAmount.ToString("F2") RON</span>
+                    </div>
+                }
                 <div class="flex justify-between">
                     <span>Transport</span>
                     <span class="font-bold text-white">@Model.Order.ShippingCost.ToString("F2") RON</span>
