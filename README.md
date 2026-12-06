@@ -2,7 +2,7 @@
 ### Quiet Luxury & Contemporary Capsule Atelier
 
 **VELARIS** is a full-stack e-commerce web application developed for the **E-Commerce Semester Project, Academic Year 2026–2027**.  
-Inspired by contemporary European quiet luxury aesthetics (Massimo Dutti & Zara Studio), the catalogue features **32 curated garments (16 Women + 16 Men)** across knitwear & cashmere, European linen & poplin shirts, tailored wool trousers & clean denim, and structured coats & blazers.
+Inspired by contemporary European quiet luxury tailoring and minimalist capsule wardrobes, the catalogue features **32 curated garments (16 Women + 16 Men)** across knitwear & cashmere, European linen & poplin shirts, tailored wool trousers & clean denim, and structured coats & blazers.
 
 The platform delivers the complete end-to-end online shopping lifecycle: faceted search & sorting, persistent shopping cart, customer wishlist, user accounts with RBAC, multi-step checkout with promo discount coupons, Stripe Sandbox payment (approved & declined test cards) with HMAC-SHA256 webhook verification, atomic optimistic-concurrency inventory management (`RowVersion`), customer order history, a custom Admin Dashboard (Products + image upload, Categories, Orders filterable by status, Coupons), and **17 automated xUnit tests**.
 

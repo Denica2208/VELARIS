@@ -222,7 +222,7 @@ public static class DbInitializer
                 "/images/products/vel-tee-01.jpg"),
             new("t-shirts", "VEL-TEE-02", "Men's Tailored Linen Dress Shirt — Crisp White", "mens-tailored-linen-dress-shirt-white",
                 290.00m, 50, 160, "100% Belgian Flax Linen",
-                "Signature Massimo-style men's white tailored shirt with sharp collar line, concealed elegance, and breathable natural weave.",
+                "Signature Milano-cut men's white tailored shirt with sharp collar line, concealed elegance, and breathable natural weave.",
                 "/images/products/vel-tee-02.jpg"),
             new("t-shirts", "VEL-TEE-03", "Men's Egyptian Poplin Shirt — Powder Blue", "mens-egyptian-poplin-shirt-powder-blue",
                 275.00m, 28, 135, "100% Long-Staple Egyptian Cotton Poplin",
@@ -234,7 +234,7 @@ public static class DbInitializer
                 "/images/products/vel-tee-04.jpg"),
             new("t-shirts", "VEL-TEE-05", "Striped Cotton Poplin Shirt — Sky Blue (Women)", "striped-cotton-poplin-shirt-sky-blue",
                 250.00m, 25, 145, "100% Organic Cotton Poplin",
-                "Timeless blue-and-white striped button-down with relaxed cuffs and structured collar — a quintessential Zara Studio staple.",
+                "Timeless blue-and-white striped button-down with relaxed cuffs and structured collar — a quintessential VELARIS Studio staple.",
                 "/images/products/vel-tee-05.jpg"),
             new("t-shirts", "VEL-TEE-06", "Supima Cotton Essential Tee — Ivory (Women)", "supima-cotton-essential-tee-ivory",
                 160.00m, 40, 210, "100% Mercerized Supima Cotton",
@@ -252,7 +252,7 @@ public static class DbInitializer
             // Tailored Trousers & Denim (4 Women + 4 Men)
             new("denim", "VEL-DNM-01", "High-Waist Double-Pleat Trousers — Cream (Women)", "high-waist-double-pleat-trousers-cream",
                 420.00m, 16, 290, "65% Virgin Wool, 35% Viscose Twill",
-                "Signature Massimo-inspired tailored trousers in warm cream with crisp front pleats and elongating wide straight leg.",
+                "Signature European atelier tailored trousers in warm cream with crisp front pleats and elongating wide straight leg.",
                 "/images/products/vel-dnm-01.jpg"),
             new("denim", "VEL-DNM-02", "Men's Tailored Virgin Wool Trousers — Noir", "mens-tailored-virgin-wool-trousers-noir",
                 460.00m, 24, 310, "100% Italian Virgin Wool",
@@ -290,13 +290,13 @@ public static class DbInitializer
                 "/images/products/vel-out-01.jpg"),
             new("jackets", "VEL-OUT-02", "Double-Breasted Tailored Blazer — Noir (Women)", "double-breasted-tailored-blazer-noir",
                 640.00m, 18, 340, "100% Fine Tropical Wool",
-                "Architectural tailored black blazer with sharp notched lapels and clean editorial shoulders — pure Zara Studio minimalism.",
+                "Architectural tailored black blazer with sharp notched lapels and clean editorial shoulders — pure VELARIS Studio minimalism.",
                 "/images/products/vel-out-02.jpg"),
             new("jackets", "VEL-OUT-03", "Classic Belted Gabardine Trench — Stone (Women)", "classic-belted-gabardine-trench-stone",
                 790.00m, 14, 380, "100% Water-Repellent Cotton Gabardine",
                 "Timeless European double-breasted trench coat in warm stone beige with storm flap and tailored waist belt.",
                 "/images/products/vel-out-03.jpg"),
-            new("jackets", "VEL-OUT-04", "Men's Camel Wool Overcoat — Massimo Cut", "mens-camel-wool-overcoat-massimo",
+            new("jackets", "VEL-OUT-04", "Men's Camel Wool Overcoat — Milano Cut", "mens-camel-wool-overcoat-milano",
                 1050.00m, 15, 640, "85% Italian Virgin Wool, 15% Cashmere",
                 "Tailored single-breasted men's overcoat in rich warm camel wool with crisp notched lapels and satin interior lining.",
                 "/images/products/vel-out-04.jpg"),
@@ -363,7 +363,7 @@ public static class DbInitializer
             }
             context.SaveChanges();
         }
-        else if (!context.Products.Any(p => p.Name == "Men's Camel Wool Overcoat — Massimo Cut"))
+        else if (!context.Products.Any(p => p.Name == "Men's Camel Wool Overcoat — Milano Cut"))
         {
             foreach (var p in productSeeds)
             {
