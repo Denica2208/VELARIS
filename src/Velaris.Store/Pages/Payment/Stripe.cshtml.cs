@@ -71,7 +71,6 @@ public class StripeModel : PageModel
             }
         });
 
-        // Sign payload with real HMAC-SHA256 Stripe-Signature header and process via StripeWebhookService
         var signatureHeader = _webhookService.GenerateStripeSignatureHeader(stripePayload);
         var (success, _, message) = await _webhookService.ProcessWebhookAsync(stripePayload, signatureHeader);
 
@@ -82,5 +81,45 @@ public class StripeModel : PageModel
         }
 
         return RedirectToPage("/Confirmation", new { orderNumber });
+    }
+
+    /// <summary>
+    /// Simulates Stripe Sandbox declined test card (4000 0000 0000 0002) sending payment_intent.payment_failed.
+    /// Verifies signature, leaves order Unpaid (Status = New), and does NOT decrement stock (A6).
+    /// </summary>
+    public async Task<IActionResult> OnPostSimulateDeclinedPaymentAsync(string orderNumber)
+    {
+        var order = await _context.Orders.FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+        if (order == null) return RedirectToPage("/Index");
+
+        var failedPayload = JsonSerializer.Serialize(new
+        {
+            id = $"evt_fail_{Guid.NewGuid():N}",
+            type = "payment_intent.payment_failed",
+            data = new
+            {
+                @object = new
+                {
+                    id = $"pi_declined_{Guid.NewGuid():N}",
+                    status = "requires_payment_method",
+                    last_payment_error = new
+                    {
+                        code = "card_declined",
+                        decline_code = "insufficient_funds",
+                        message = "Your card was declined (Stripe test card 4000 0000 0000 0002)."
+                    },
+                    metadata = new
+                    {
+                        order_number = order.OrderNumber
+                    }
+                }
+            }
+        });
+
+        var signatureHeader = _webhookService.GenerateStripeSignatureHeader(failedPayload);
+        await _webhookService.ProcessWebhookAsync(failedPayload, signatureHeader);
+
+        ErrorMessage = $"Plată respinsă (Stripe Test Card 4000 •••• •••• 0002 — card_declined). Comanda {order.OrderNumber} a rămas neplătită (Status: {order.Status}), iar stocul NU a fost modificat (A6). Încearcă cardul aprobat 4242.";
+        return RedirectToPage(new { orderNumber });
     }
 }

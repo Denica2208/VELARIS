@@ -13,6 +13,7 @@
         <div class="flex flex-wrap gap-2 text-xs font-bold">
             <a href="/Admin" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
             <a href="/Admin/Products" class="px-4 py-2 rounded-xl bg-gold text-canvas">Produse CRUD</a>
+            <a href="/Admin/Categories" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Categorii CRUD</a>
             <a href="/Admin/Orders" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Comenzi &amp; Status</a>
             <a href="/Admin/Coupons" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Cupoane Promo</a>
         </div>
@@ -29,8 +30,8 @@
 
     <!-- Create New Product Form -->
     <div class="bg-surface/80 border gold-border rounded-3xl p-6 mb-10 shadow-xl">
-        <h2 class="text-base font-bold text-gold uppercase tracking-wider mb-4">+ Adaugă Produs Nou în Catalog</h2>
-        <form method="post" asp-page-handler="Create" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <h2 class="text-base font-bold text-gold uppercase tracking-wider mb-4">+ Adaugă Produs Nou în Catalog (cu Upload Imagine — A9)</h2>
+        <form method="post" asp-page-handler="Create" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div>
                 <label class="block text-slate-400 mb-1 font-semibold">SKU *</label>
                 <input asp-for="Input.SKU" placeholder="VEL-NEW-01" required class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
@@ -61,8 +62,8 @@
                 <input asp-for="Input.Material" class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
             </div>
             <div>
-                <label class="block text-slate-400 mb-1 font-semibold">Image URL</label>
-                <input asp-for="Input.ImageUrl" class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <label class="block text-slate-400 mb-1 font-semibold">Upload Imagine (.jpg/.png/.webp)</label>
+                <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="w-full bg-canvas border border-slate-700 rounded-xl px-2.5 py-1.5 text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-gold file:text-canvas" />
             </div>
             <div class="sm:col-span-2 lg:col-span-3">
                 <label class="block text-slate-400 mb-1 font-semibold">Descriere</label>

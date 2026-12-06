@@ -21,6 +21,8 @@ public class OrdersModel : PageModel
     }
 
     public List<Order> Orders { get; set; } = new();
+    public string? StatusFilter { get; set; }
+    public Dictionary<string, int> StatusCounts { get; set; } = new();
 
     [TempData]
     public string? SuccessMessage { get; set; }
@@ -28,20 +30,38 @@ public class OrdersModel : PageModel
     [TempData]
     public string? ErrorMessage { get; set; }
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(string? status)
     {
-        Orders = await _context.Orders
+        StatusFilter = status;
+
+        var allStatuses = await _context.Orders
+            .GroupBy(o => o.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        StatusCounts = allStatuses.ToDictionary(x => x.Status, x => x.Count);
+        StatusCounts["All"] = allStatuses.Sum(x => x.Count);
+
+        var query = _context.Orders
             .Include(o => o.Items)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status) && !status.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(o => o.Status == status);
+        }
+
+        Orders = await query
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync();
     }
 
-    public async Task<IActionResult> OnPostTransitionAsync(int orderId, string targetStatus)
+    public async Task<IActionResult> OnPostTransitionAsync(int orderId, string targetStatus, string? currentFilter)
     {
         var (success, message) = await _workflowService.TransitionStatusAsync(orderId, targetStatus);
         if (success) SuccessMessage = message;
         else ErrorMessage = message;
 
-        return RedirectToPage();
+        return RedirectToPage(new { status = currentFilter });
     }
 }

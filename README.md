@@ -4,7 +4,7 @@
 **VELARIS** is a full-stack e-commerce web application developed for the **E-Commerce Semester Project, Academic Year 2026–2027**.  
 Inspired by contemporary European quiet luxury aesthetics (Massimo Dutti & Zara Studio), the catalogue features **32 curated garments (16 Women + 16 Men)** across knitwear & cashmere, European linen & poplin shirts, tailored wool trousers & clean denim, and structured coats & blazers.
 
-The platform delivers the complete end-to-end online shopping lifecycle: faceted search & sorting, persistent shopping cart, customer wishlist, user accounts with RBAC, multi-step checkout with promo discount coupons, Stripe Sandbox payment with HMAC-SHA256 webhook verification, atomic optimistic-concurrency inventory management (`RowVersion`), customer order history, a custom Admin Dashboard, and **16 automated xUnit tests**.
+The platform delivers the complete end-to-end online shopping lifecycle: faceted search & sorting, persistent shopping cart, customer wishlist, user accounts with RBAC, multi-step checkout with promo discount coupons, Stripe Sandbox payment (approved & declined test cards) with HMAC-SHA256 webhook verification, atomic optimistic-concurrency inventory management (`RowVersion`), customer order history, a custom Admin Dashboard (Products + image upload, Categories, Orders filterable by status, Coupons), and **17 automated xUnit tests**.
 
 ---
 
@@ -113,14 +113,15 @@ ProjectEC/
 │       ├── Services/            # CartService, WishlistService, InventoryService, CouponService, StripeWebhookService, OrderWorkflowService
 │       └── wwwroot/             # Static assets & 32 editorial lookbook product photos
 ├── tests/
-│   └── Velaris.Tests/           # 16 Automated xUnit Tests (in-memory SQLite)
+│   └── Velaris.Tests/           # 17 Automated xUnit Tests (in-memory SQLite)
 ├── .editorconfig                # Unified code style configuration
 ├── .env.example                 # Environment variables template
 ├── .gitignore                   # Ignore rules for build output, databases, and OS files
 ├── README.md                    # Project documentation (this file)
 ├── VELARIS_Presentation_P1.pdf  # Stage P1 approved presentation slides
 ├── VELARIS_Presentation_P2.pdf  # Stage P2 presentation slides (with visual diagrams & mockups)
-└── VELARIS_P2_Specification.pdf # Stage P2 official 8-page frozen technical specification document
+├── VELARIS_P2_Specification.pdf # Stage P2 official 8-page frozen technical specification document
+└── VELARIS_Presentation_P3.pdf  # Stage P3 final product presentation slides (12 vector slides)
 ```
 
 ---
@@ -155,11 +156,11 @@ dotnet run --project src/Velaris.Store --launch-profile http
 > 2. The **seed script executes**, loading all **32 garments (Women & Men)** and **4 demo promo codes**.  
 > 3. Standard test accounts are provisioned automatically.
 
-### 4. Run Automated xUnit Tests (`A12` — 16 Tests)
+### 4. Run Automated xUnit Tests (`A12` — 17 Tests)
 ```bash
 dotnet test tests/Velaris.Tests/Velaris.Tests.csproj
 ```
-*(Verifies Cart & stock rejection `A3`, Wishlist `B7`, Promo Coupons `B5`, Atomic stock deduction & `RowVersion` concurrency `A7`, Stripe HMAC-SHA256 webhook & idempotency `A6`, Order State Machine `A9`, and `[Authorize(Roles="Admin")]` `A10`.)*
+*(Verifies Cart & stock rejection `A3`, Wishlist `B7`, Promo Coupons `B5`, Atomic stock deduction & `RowVersion` concurrency `A7`, Stripe HMAC-SHA256 webhook valid/invalid/declined/idempotent `A6`, Order State Machine `A9`, and `[Authorize(Roles="Admin")]` `A10`.)*
 
 ### 5. Open in Browser & Demo Credentials
 - **Storefront:** `http://localhost:5059`
@@ -222,7 +223,7 @@ dotnet test tests/Velaris.Tests/Velaris.Tests.csproj
 | **5.7** | Atomic inventory deduction with optimistic concurrency lock (`RowVersion`) | `A7` | Stefan | **Done** |
 | **5.8** | Customer order history portal (`/Account/Orders`) with live status badges | `A8` | Andreea | **Done** |
 | **5.9** | Custom admin back-office (`/Admin`) for product/coupon CRUD and order state machine | `A9`, `A10` | Stefan | **Done** |
-| **5.10** | Automated xUnit test suite (**16 passing tests** covering cart, coupons, concurrency, webhooks, RBAC) | `A12` | Stefan | **Done** |
+| **5.10** | Automated xUnit test suite (**17 passing tests** covering cart, coupons, concurrency, webhooks, RBAC) | `A12` | Stefan | **Done** |
 | **5.11** | Quiet Luxury catalog refresh (32 Women & Men SKUs), responsive header hardening, PR merges & `P3` tag | `A10`, `A11` | Andreea + Stefan | **Done** |
 
 ---

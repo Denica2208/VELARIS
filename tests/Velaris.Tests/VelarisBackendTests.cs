@@ -462,6 +462,7 @@ public class VelarisBackendTests
         {
             typeof(Velaris.Store.Pages.Admin.IndexModel),
             typeof(Velaris.Store.Pages.Admin.ProductsModel),
+            typeof(Velaris.Store.Pages.Admin.CategoriesModel),
             typeof(Velaris.Store.Pages.Admin.OrdersModel),
             typeof(Velaris.Store.Pages.Admin.CouponsModel)
         };
@@ -472,5 +473,52 @@ public class VelarisBackendTests
             Assert.NotNull(authorizeAttr);
             Assert.Equal("Admin", authorizeAttr!.Roles);
         }
+    }
+
+    [Fact]
+    public async Task T17_StripeWebhook_PaymentFailedEvent_LeavesOrderUnpaidAndStockUnchanged()
+    {
+        var (ctx, conn) = CreateSqliteContext();
+        using var _ = conn;
+        var product = await ctx.Products.FirstAsync();
+        int initialStock = product.StockLevel;
+
+        var order = new Order
+        {
+            OrderNumber = "VEL-2026-4002",
+            CustomerName = "Declined Card Client",
+            CustomerEmail = "declined@test.com",
+            ShippingAddress = "Str. Test 4002",
+            City = "Craiova",
+            PostalCode = "200100",
+            Subtotal = product.Price,
+            TotalAmount = product.Price,
+            Status = "New",
+            Items = new List<OrderItem>
+            {
+                new() { ProductId = product.Id, SKU = product.SKU, ProductName = product.Name, SelectedSize = "M", UnitPrice = product.Price, Quantity = 2 }
+            }
+        };
+        ctx.Orders.Add(order);
+        await ctx.SaveChangesAsync();
+
+        var webhook = new StripeWebhookService(ctx, new InventoryService(ctx), CreateTestConfig());
+        var payload = JsonSerializer.Serialize(new
+        {
+            id = "evt_fail_4002",
+            type = "payment_intent.payment_failed",
+            data = new { @object = new { id = "pi_fail_4002", metadata = new { order_number = "VEL-2026-4002" } } }
+        });
+        var sig = webhook.GenerateStripeSignatureHeader(payload);
+
+        var (ok, statusCode, _) = await webhook.ProcessWebhookAsync(payload, sig);
+
+        Assert.True(ok);
+        Assert.Equal(200, statusCode);
+
+        var refreshedOrder = await ctx.Orders.AsNoTracking().FirstAsync(o => o.Id == order.Id);
+        var refreshedProduct = await ctx.Products.AsNoTracking().FirstAsync(p => p.Id == product.Id);
+        Assert.Equal("New", refreshedOrder.Status);
+        Assert.Equal(initialStock, refreshedProduct.StockLevel);
     }
 }

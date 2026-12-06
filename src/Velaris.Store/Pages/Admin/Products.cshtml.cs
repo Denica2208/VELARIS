@@ -12,10 +12,12 @@ namespace Velaris.Store.Pages.Admin;
 public class ProductsModel : PageModel
 {
     private readonly VelarisDbContext _context;
+    private readonly IWebHostEnvironment _env;
 
-    public ProductsModel(VelarisDbContext context)
+    public ProductsModel(VelarisDbContext context, IWebHostEnvironment env)
     {
         _context = context;
+        _env = env;
     }
 
     public List<Product> Products { get; set; } = new();
@@ -23,6 +25,9 @@ public class ProductsModel : PageModel
 
     [BindProperty]
     public NewProductInput Input { get; set; } = new();
+
+    [BindProperty]
+    public IFormFile? ImageFile { get; set; }
 
     [TempData]
     public string? SuccessMessage { get; set; }
@@ -73,6 +78,29 @@ public class ProductsModel : PageModel
             .Replace("--", "-");
         var slug = $"{baseSlug}-{Random.Shared.Next(100, 999)}";
 
+        string resolvedImageUrl = string.IsNullOrWhiteSpace(Input.ImageUrl) ? "/images/products/vel-hod-01.jpg" : Input.ImageUrl.Trim();
+
+        // Handle real image upload if provided (A9)
+        if (ImageFile != null && ImageFile.Length > 0)
+        {
+            var ext = Path.GetExtension(ImageFile.FileName).ToLowerInvariant();
+            var allowedExts = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            if (!allowedExts.Contains(ext) || ImageFile.Length > 5 * 1024 * 1024)
+            {
+                ErrorMessage = "Imagine invalidă: acceptăm doar .jpg, .jpeg, .png, .webp (maxim 5 MB).";
+                return RedirectToPage();
+            }
+
+            var safeFileName = $"{normalizedSku.ToLowerInvariant()}-{Guid.NewGuid().ToString("N")[..6]}{ext}";
+            var uploadDir = Path.Combine(_env.WebRootPath, "images", "products");
+            Directory.CreateDirectory(uploadDir);
+            var filePath = Path.Combine(uploadDir, safeFileName);
+
+            await using var stream = new FileStream(filePath, FileMode.Create);
+            await ImageFile.CopyToAsync(stream);
+            resolvedImageUrl = $"/images/products/{safeFileName}";
+        }
+
         var product = new Product
         {
             SKU = normalizedSku,
@@ -84,7 +112,7 @@ public class ProductsModel : PageModel
             FabricGsm = Input.FabricGsm,
             Material = string.IsNullOrWhiteSpace(Input.Material) ? "100% Organic Textile" : Input.Material.Trim(),
             Description = Input.Description.Trim(),
-            ImageUrl = string.IsNullOrWhiteSpace(Input.ImageUrl) ? "/images/products/vel-hod-01.jpg" : Input.ImageUrl.Trim(),
+            ImageUrl = resolvedImageUrl,
             RowVersion = Guid.NewGuid().ToByteArray()
         };
 

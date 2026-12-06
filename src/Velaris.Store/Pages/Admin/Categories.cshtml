@@ -1,0 +1,98 @@
+@page
+@model Velaris.Store.Pages.Admin.CategoriesModel
+@{
+    ViewData["Title"] = "Admin Categorii CRUD (A9)";
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b gold-border mb-8 gap-4">
+        <div>
+            <span class="text-xs uppercase font-bold text-gold tracking-widest">Admin Panel · Categories CRUD (A9)</span>
+            <h1 class="text-3xl font-extrabold font-display text-white mt-1">Administrare Categorii</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <a href="/Admin" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
+            <a href="/Admin/Products" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Produse CRUD</a>
+            <a href="/Admin/Categories" class="px-4 py-2 rounded-xl bg-gold text-canvas">Categorii CRUD</a>
+            <a href="/Admin/Orders" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Comenzi &amp; Status</a>
+            <a href="/Admin/Coupons" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Cupoane Promo</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="mb-6 p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs">@Model.SuccessMessage</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-6 p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-200 text-xs">@Model.ErrorMessage</div>
+    }
+
+    <!-- Create Category -->
+    <div class="bg-surface/80 border gold-border rounded-3xl p-6 mb-8 shadow-xl">
+        <h2 class="text-sm font-bold text-gold uppercase tracking-wider mb-4">+ Adaugă Categorie Nouă</h2>
+        <form method="post" asp-page-handler="Create" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+            <div>
+                <label class="block text-slate-400 mb-1">Nume Categorie *</label>
+                <input asp-for="Input.Name" placeholder="Accessories & Leather" required class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Slug URL *</label>
+                <input asp-for="Input.Slug" placeholder="accessories" required class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Descriere</label>
+                <input asp-for="Input.Description" placeholder="Curele, genți minimaliste și eșarfe..." class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <button type="submit" class="bg-gold hover:bg-gold-light text-canvas font-bold py-2.5 px-4 rounded-xl transition">
+                Creează Categorie
+            </button>
+        </form>
+    </div>
+
+    <!-- Categories Table -->
+    <div class="bg-surface/80 border gold-border rounded-3xl overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-canvas text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-3.5 px-4">Slug</th>
+                        <th class="py-3.5 px-4">Nume Categorie</th>
+                        <th class="py-3.5 px-4">Descriere</th>
+                        <th class="py-3.5 px-4">Produse</th>
+                        <th class="py-3.5 px-4 text-right">Acțiuni</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/70">
+                    @foreach (var c in Model.Categories)
+                    {
+                        <tr class="hover:bg-canvas/40">
+                            <td class="py-3 px-4 font-mono text-gold">@c.Slug</td>
+                            <td class="py-3 px-4">
+                                <form method="post" asp-page-handler="Update" id="cat-@c.Id" class="contents">
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <input type="text" name="name" value="@c.Name" class="w-56 bg-canvas border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                                </form>
+                            </td>
+                            <td class="py-3 px-4">
+                                <input type="text" name="description" value="@c.Description" form="cat-@c.Id" class="w-80 bg-canvas border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-300" />
+                            </td>
+                            <td class="py-3 px-4 text-white font-bold">@c.Products.Count SKUs</td>
+                            <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                                <button type="submit" form="cat-@c.Id" class="bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-canvas border border-emerald-500/30 font-bold px-3 py-1.5 rounded-lg transition">
+                                    Salvează
+                                </button>
+                                <form method="post" asp-page-handler="Delete" class="inline" onsubmit="return confirm('Ștergi categoria @c.Name?');">
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <button type="submit" class="bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30 font-bold px-3 py-1.5 rounded-lg transition">
+                                        Șterge
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

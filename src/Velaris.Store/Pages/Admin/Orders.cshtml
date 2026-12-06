@@ -14,9 +14,24 @@
         <div class="flex flex-wrap gap-2 text-xs font-bold">
             <a href="/Admin" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
             <a href="/Admin/Products" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Produse CRUD</a>
+            <a href="/Admin/Categories" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Categorii CRUD</a>
             <a href="/Admin/Orders" class="px-4 py-2 rounded-xl bg-gold text-canvas">Comenzi &amp; Status</a>
             <a href="/Admin/Coupons" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Cupoane Promo</a>
         </div>
+    </div>
+
+    <!-- Order Status Filter Bar (A9) -->
+    <div class="flex flex-wrap items-center gap-2 mb-6 text-xs">
+        <span class="text-slate-400 mr-1 font-semibold">Filtrează după status:</span>
+        @foreach (var st in new[] { "All", "New", "Paid", "Shipped", "Delivered", "Cancelled" })
+        {
+            var isActive = (string.IsNullOrEmpty(Model.StatusFilter) && st == "All") || string.Equals(Model.StatusFilter, st, StringComparison.OrdinalIgnoreCase);
+            var count = Model.StatusCounts.TryGetValue(st, out var c) ? c : 0;
+            <a href="@(st == "All" ? "/Admin/Orders" : $"/Admin/Orders?status={st}")"
+               class="px-3.5 py-1.5 rounded-full border font-bold transition @(isActive ? "bg-gold text-canvas border-gold" : "bg-surface border-slate-700 text-slate-300 hover:border-gold")">
+                @(st == "All" ? "Toate" : st) (@count)
+            </a>
+        }
     </div>
 
     @if (!string.IsNullOrEmpty(Model.SuccessMessage))
@@ -72,6 +87,7 @@
                                 <form method="post" asp-page-handler="Transition" class="inline">
                                     <input type="hidden" name="orderId" value="@o.Id" />
                                     <input type="hidden" name="targetStatus" value="@target" />
+                                    <input type="hidden" name="currentFilter" value="@Model.StatusFilter" />
                                     <button type="submit" class="border text-xs font-bold px-3.5 py-1.5 rounded-xl transition @btnStyle">
                                         &rarr; @target
                                     </button>
