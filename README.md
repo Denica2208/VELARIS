@@ -1,10 +1,10 @@
 # VELARIS
-### Contemporary Streetwear & Sustainable Capsule Living
+### Quiet Luxury & Contemporary Capsule Atelier
 
-**VELARIS** is a premium e-commerce project developed for the **E-Commerce Semester Project, Academic Year 2026–2027**.  
-The platform represents a curated streetwear and capsule wardrobe store inspired by minimalist architectural aesthetics and sustainable tailoring. The catalogue contains **32 products (SKUs)** across heavyweight hoodies, boxy organic tees, structured denim and weatherproof technical outerwear.
+**VELARIS** is a full-stack e-commerce web application developed for the **E-Commerce Semester Project, Academic Year 2026–2027**.  
+Inspired by contemporary European quiet luxury aesthetics (Massimo Dutti & Zara Studio), the catalogue features **32 curated garments (16 Women + 16 Men)** across knitwear & cashmere, European linen & poplin shirts, tailored wool trousers & clean denim, and structured coats & blazers.
 
-The platform supports the complete online shopping flow: product browsing, search, persistent shopping cart, user accounts, checkout, sandbox payments, stock management, order history, and a custom administration panel.
+The platform delivers the complete end-to-end online shopping lifecycle: faceted search & sorting, persistent shopping cart, customer wishlist, user accounts with RBAC, multi-step checkout with promo discount coupons, Stripe Sandbox payment with HMAC-SHA256 webhook verification, atomic optimistic-concurrency inventory management (`RowVersion`), customer order history, a custom Admin Dashboard, and **16 automated xUnit tests**.
 
 ---
 
@@ -58,19 +58,13 @@ The platform supports the complete online shopping flow: product browsing, searc
 
 ## 📦 Project Scope & Catalogue
 
-The store features **32 SKUs** organized into 4 core categories and curated signature drops:
-
-### Signature Capsule Drops:
-1. **Atelier Heavyweight** — Ultra-dense 450 GSM organic fleece staples.
-2. **Monochrome Basics** — Everyday boxy 280 GSM combed cotton essentials.
-3. **Raw Indigo Series** — Japanese selvedge 14oz structured denim and utility twill.
-4. **Nocturne Technical** — Weatherproof ripstop jackets and weatherproof outerwear.
+The store features **32 SKUs** (balanced **16 Women + 16 Men**, 8 per category) with verified local editorial lookbook photography and cache-busted asset delivery (`asp-append-version="true"`):
 
 ### Product Categories:
-- **Heavyweight Hoodies & Sweats** (8 SKUs)
-- **Boxy & Relaxed T-Shirts** (8 SKUs)
-- **Structured Denim & Cargo Trousers** (8 SKUs)
-- **Weatherproof Jackets & Outerwear** (8 SKUs)
+- **Knitwear & Cashmere** (`hoodies` — 8 SKUs: cashmere crewnecks, Italian merino turtlenecks, cable-knit cardigans, knit lounge hoodies)
+- **Shirts, Blouses & Tops** (`t-shirts` — 8 SKUs: 100% European linen shirts, Egyptian cotton poplin, striped Oxford shirts, Supima essentials)
+- **Tailored Trousers & Denim** (`denim` — 8 SKUs: double-pleated wool trousers, wide-leg linen pants, clean straight selvedge & ecru denim)
+- **Coats, Blazers & Outerwear** (`jackets` — 8 SKUs: double-faced camel wool coats, double-breasted blazers, classic belted gabardine trenches)
 
 ---
 
@@ -111,12 +105,15 @@ ProjectEC/
 │       ├── VELARIS_P2_Specification.pdf    # Official 8-page specification document
 │       └── VELARIS_Presentation_P2.pdf     # Official 15-slide presentation deck
 ├── src/
-│   └── Velaris.Store/           # ASP.NET Core Web Application
-│       ├── Controllers/         # API and MVC Controllers
-│       ├── Data/                # DbContext, Migrations, and 32-item Seed Data script
-│       ├── Models/              # Domain entities (Product, Category, Order, User)
-│       ├── Pages/ / Views/      # Razor Pages (Catalog, Product, Cart, Checkout, Admin)
-│       └── wwwroot/             # Static assets (Tailwind styles, product imagery)
+│   └── Velaris.Store/           # ASP.NET Core 8 Razor Pages + Web API Application
+│       ├── Controllers/         # StripeWebhookController (POST /api/stripe/webhook)
+│       ├── Data/                # VelarisDbContext & DbInitializer (32 SKUs + 4 Promo Codes)
+│       ├── Models/              # Domain entities (Product, Category, User, CartItem, WishlistItem, Order, OrderItem, PromoCode)
+│       ├── Pages/               # Storefront, Cart, Wishlist, Checkout, Payment/Stripe, Account/Orders, Admin/*
+│       ├── Services/            # CartService, WishlistService, InventoryService, CouponService, StripeWebhookService, OrderWorkflowService
+│       └── wwwroot/             # Static assets & 32 editorial lookbook product photos
+├── tests/
+│   └── Velaris.Tests/           # 16 Automated xUnit Tests (in-memory SQLite)
 ├── .editorconfig                # Unified code style configuration
 ├── .env.example                 # Environment variables template
 ├── .gitignore                   # Ignore rules for build output, databases, and OS files
@@ -151,16 +148,30 @@ Copy-Item .env.example .env
 ### 3. Run the Application (Single-Command Setup)
 From the project root:
 ```bash
-dotnet run --project src/Velaris.Store
+dotnet run --project src/Velaris.Store --launch-profile http
 ```
 > **What happens automatically on first launch:**  
-> 1. SQLite database (`velaris.db`) is automatically initialized and migrated.  
-> 2. The **seed script executes**, loading all **32 products across 4 categories** with images, prices, stock levels, and fabric GSM specifications.  
-> 3. Standard test accounts (`customer@velaris.com` and `admin@velaris.com`) are provisioned.
+> 1. SQLite database (`velaris.db`) is automatically initialized and upgraded with all tables (`Categories`, `Products`, `Users`, `CartItems`, `WishlistItems`, `Orders`, `OrderItems`, `PromoCodes`).  
+> 2. The **seed script executes**, loading all **32 garments (Women & Men)** and **4 demo promo codes**.  
+> 3. Standard test accounts are provisioned automatically.
 
-### 4. Open in Browser
-- **Storefront:** `http://localhost:5000` or `https://localhost:7001`
-- **Admin Dashboard:** `http://localhost:5000/Admin` (Log in with `admin@velaris.com` / `AdminPass123!`)
+### 4. Run Automated xUnit Tests (`A12` — 16 Tests)
+```bash
+dotnet test tests/Velaris.Tests/Velaris.Tests.csproj
+```
+*(Verifies Cart & stock rejection `A3`, Wishlist `B7`, Promo Coupons `B5`, Atomic stock deduction & `RowVersion` concurrency `A7`, Stripe HMAC-SHA256 webhook & idempotency `A6`, Order State Machine `A9`, and `[Authorize(Roles="Admin")]` `A10`.)*
+
+### 5. Open in Browser & Demo Credentials
+- **Storefront:** `http://localhost:5059`
+- **Admin Dashboard (`A9` & `A10`):** `http://localhost:5059/Admin`
+- **Stripe Webhook Endpoint (`A6`):** `POST http://localhost:5059/api/stripe/webhook`
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@velaris.com` | `AdminPass123!` |
+| **Customer** | `customer@velaris.com` | `CustomerPass123!` |
+
+**Seeded Promo Codes (`B5`):** `VELARIS10` (10% off, min 100 RON), `CAPSULE20` (20% off, min 400 RON), `WELCOME50` (50 RON off, min 250 RON), `EXPIRED25` (expired — tests rejection).
 
 ---
 
@@ -198,21 +209,21 @@ dotnet run --project src/Velaris.Store
 
 ---
 
-### After Presentation 2 (Roadmap to Presentation 3)
+### Presentation 3: Final Delivery Milestone (All Core + Bonus Completed ✅)
 
 | No. | Task Description | Requirement | Assigned To | Status |
 | :---: | :--- | :---: | :---: | :---: |
-| **5.1** | Filtered search by price range, size, availability with URL persistence | `A2`, `B1` | Stefan (API) + Andreea (UI) | **Planned** |
-| **5.2** | Persistent shopping cart with server-side recalculation and stock validation | `A3` | Andreea | **Planned** |
-| **5.3** | Customer wishlist and saved favorites list | `B7` | Andreea + Stefan | **Planned** |
-| **5.4** | Multi-step checkout flow (shipping address, 2 carrier options, order summary) | `A5` | Andreea | **Planned** |
-| **5.5** | Server-side validated discount promo code engine | `B5` | Stefan | **Planned** |
-| **5.6** | Stripe Checkout session and asynchronous webhook order payment confirmation | `A6`, `A7` | Stefan | **Planned** |
-| **5.7** | Stock management with optimistic concurrency lock (`RowVersion`) on purchase | `A7` | Stefan | **Planned** |
-| **5.8** | Customer order history portal with live status transitions | `A8` | Andreea | **Planned** |
-| **5.9** | Custom admin back-office for product/category CRUD and order fulfillment | `A9` | Stefan | **Planned** |
-| **5.10** | Automated test suite (&ge; 10 tests covering cart, totals, and webhooks) | `A12` | Stefan | **Planned** |
-| **5.11** | Final mobile hardening, P3 live demo rehearsing, and final packaging | `A10`, `A11` | Andreea + Stefan | **Planned** |
+| **5.1** | Filtered search by price range, availability, sorting with URL persistence | `A2`, `B1` (+5p) | Andreea | **Done** |
+| **5.2** | Persistent shopping cart with server-side recalculation and stock validation | `A3` | Andreea | **Done** |
+| **5.3** | Customer wishlist, heart toggles, and move-to-cart functionality | `B7` (+2p) | Andreea | **Done** |
+| **5.4** | Multi-step checkout flow (shipping address, 2 carrier options, order confirmation) | `A5` | Andreea | **Done** |
+| **5.5** | Server-side validated discount promo code engine (`VELARIS10`, `WELCOME50`, etc.) | `B5` (+3p) | Stefan | **Done** |
+| **5.6** | Stripe Sandbox payment flow and HMAC-SHA256 webhook listener (`/api/stripe/webhook`) | `A6`, `A7` | Stefan | **Done** |
+| **5.7** | Atomic inventory deduction with optimistic concurrency lock (`RowVersion`) | `A7` | Stefan | **Done** |
+| **5.8** | Customer order history portal (`/Account/Orders`) with live status badges | `A8` | Andreea | **Done** |
+| **5.9** | Custom admin back-office (`/Admin`) for product/coupon CRUD and order state machine | `A9`, `A10` | Stefan | **Done** |
+| **5.10** | Automated xUnit test suite (**16 passing tests** covering cart, coupons, concurrency, webhooks, RBAC) | `A12` | Stefan | **Done** |
+| **5.11** | Quiet Luxury catalog refresh (32 Women & Men SKUs), responsive header hardening, PR merges & `P3` tag | `A10`, `A11` | Andreea + Stefan | **Done** |
 
 ---
 
