@@ -1,0 +1,99 @@
+@page
+@using Velaris.Store.Services
+@model Velaris.Store.Pages.Admin.OrdersModel
+@{
+    ViewData["Title"] = "Admin Comenzi & Tranziții Status (A9)";
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b gold-border mb-8 gap-4">
+        <div>
+            <span class="text-xs uppercase font-bold text-gold tracking-widest">Admin Panel · Order State Machine (A9)</span>
+            <h1 class="text-3xl font-extrabold font-display text-white mt-1">Comenzi &amp; Expediere</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <a href="/Admin" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
+            <a href="/Admin/Products" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Produse CRUD</a>
+            <a href="/Admin/Orders" class="px-4 py-2 rounded-xl bg-gold text-canvas">Comenzi &amp; Status</a>
+            <a href="/Admin/Coupons" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Cupoane Promo</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="mb-6 p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs">@Model.SuccessMessage</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-6 p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-200 text-xs">@Model.ErrorMessage</div>
+    }
+
+    @if (!Model.Orders.Any())
+    {
+        <div class="bg-surface/70 border gold-border rounded-3xl p-10 text-center text-sm text-slate-400">
+            Nu există comenzi în baza de date. Plasează o comandă din storefront pentru a testa fluxul de statusuri.
+        </div>
+    }
+    else
+    {
+        <div class="space-y-4">
+            @foreach (var o in Model.Orders)
+            {
+                var nextStatuses = OrderWorkflowService.GetAllowedNextStatuses(o.Status);
+
+                <div class="bg-surface/80 border gold-border rounded-2xl p-5 shadow-lg">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="text-sm font-black text-gold font-display">@o.OrderNumber</span>
+                                <span class="px-2.5 py-0.5 rounded-full font-bold bg-slate-800 text-white">@o.Status</span>
+                                <span class="text-slate-400">@o.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                                @if (!string.IsNullOrEmpty(o.PromoCodeUsed))
+                                {
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Cupon: @o.PromoCodeUsed (-@o.DiscountAmount.ToString("F2") RON)</span>
+                                }
+                            </div>
+                            <div class="text-xs text-slate-300">
+                                <strong>@o.CustomerName</strong> (@o.CustomerEmail) &mdash; @o.ShippingAddress, @o.City (@o.DeliveryMethod)
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-base font-extrabold text-white mr-3">@o.TotalAmount.ToString("F2") RON</span>
+                            @foreach (var target in nextStatuses)
+                            {
+                                var btnStyle = target switch
+                                {
+                                    "Paid" => "bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-canvas border-emerald-500/40",
+                                    "Shipped" => "bg-indigo-500/20 hover:bg-indigo-500 text-indigo-300 hover:text-white border-indigo-500/40",
+                                    "Delivered" => "bg-green-500/20 hover:bg-green-500 text-green-300 hover:text-canvas border-green-500/40",
+                                    _ => "bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border-rose-500/40"
+                                };
+                                <form method="post" asp-page-handler="Transition" class="inline">
+                                    <input type="hidden" name="orderId" value="@o.Id" />
+                                    <input type="hidden" name="targetStatus" value="@target" />
+                                    <button type="submit" class="border text-xs font-bold px-3.5 py-1.5 rounded-xl transition @btnStyle">
+                                        &rarr; @target
+                                    </button>
+                                </form>
+                            }
+                            @if (!nextStatuses.Any())
+                            {
+                                <span class="text-[11px] text-slate-500 italic">Stare finală</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="pt-3 flex flex-wrap gap-3 text-xs text-slate-400">
+                        @foreach (var item in o.Items)
+                        {
+                            <span class="bg-canvas border border-slate-800 px-3 py-1 rounded-lg">
+                                <strong class="text-white">@item.Quantity&times;</strong> @item.ProductName (Mărime @item.SelectedSize)
+                            </span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

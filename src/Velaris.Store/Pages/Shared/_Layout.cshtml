@@ -88,10 +88,16 @@
                     }
                 </a>
 
-                <!-- User Account / Orders (A8) -->
+                <!-- User Account / Orders (A8) / Admin (A9 & A10) -->
                 <div class="flex items-center space-x-2 pl-1 sm:pl-2 text-xs">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a href="/Admin" class="inline-flex items-center bg-gold text-canvas font-extrabold px-3 py-1.5 rounded-full hover:bg-gold-light transition shadow-sm" title="Admin Dashboard (A9)">
+                                Admin
+                            </a>
+                        }
                         <a href="/Account/Orders" class="hidden sm:inline-flex items-center text-gold hover:text-gold-light font-bold bg-surface border gold-border px-3 py-1.5 rounded-full transition" title="Istoric Comenzi (A8)">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                             Comenzi

@@ -1,0 +1,122 @@
+@page
+@model Velaris.Store.Pages.Admin.CouponsModel
+@{
+    ViewData["Title"] = "Admin Cupoane Promo (B5)";
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b gold-border mb-8 gap-4">
+        <div>
+            <span class="text-xs uppercase font-bold text-gold tracking-widest">Admin Panel · Promo Engine (B5 Bonus)</span>
+            <h1 class="text-3xl font-extrabold font-display text-white mt-1">Cupoane &amp; Reduceri</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <a href="/Admin" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
+            <a href="/Admin/Products" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Produse CRUD</a>
+            <a href="/Admin/Orders" class="px-4 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Comenzi &amp; Status</a>
+            <a href="/Admin/Coupons" class="px-4 py-2 rounded-xl bg-gold text-canvas">Cupoane Promo</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="mb-6 p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs">@Model.SuccessMessage</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-6 p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-200 text-xs">@Model.ErrorMessage</div>
+    }
+
+    <div class="bg-surface/80 border gold-border rounded-3xl p-6 mb-8 shadow-xl">
+        <h2 class="text-sm font-bold text-gold uppercase tracking-wider mb-4">+ Creează Cupon Promoțional</h2>
+        <form method="post" asp-page-handler="Create" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
+            <div>
+                <label class="block text-slate-400 mb-1">Cod *</label>
+                <input name="code" placeholder="SUMMER15" required class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white uppercase" />
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Tip Reducere</label>
+                <select name="discountType" class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    <option value="Percentage">Procent (%)</option>
+                    <option value="Fixed">Sumă Fixă (RON)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Valoare *</label>
+                <input name="discountValue" type="number" step="0.01" value="15" required class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Minim Comandă (RON)</label>
+                <input name="minOrderAmount" type="number" step="10" value="100" class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Valabilitate (zile)</label>
+                <input name="validDays" type="number" value="90" class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <button type="submit" class="bg-gold hover:bg-gold-light text-canvas font-bold py-2.5 px-4 rounded-xl transition">
+                Adaugă Cupon
+            </button>
+        </form>
+    </div>
+
+    <div class="bg-surface/80 border gold-border rounded-3xl overflow-hidden shadow-xl">
+        <table class="w-full text-left text-xs">
+            <thead class="bg-canvas text-slate-400 uppercase border-b border-slate-800">
+                <tr>
+                    <th class="py-3.5 px-4">Cod</th>
+                    <th class="py-3.5 px-4">Discount</th>
+                    <th class="py-3.5 px-4">Minim Comandă</th>
+                    <th class="py-3.5 px-4">Utilizări</th>
+                    <th class="py-3.5 px-4">Expiră</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4 text-right">Acțiuni</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+                @foreach (var c in Model.Coupons)
+                {
+                    var expired = c.ExpiresAt.HasValue && c.ExpiresAt.Value < DateTime.UtcNow;
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold text-gold">@c.Code</td>
+                        <td class="py-3 px-4 text-white font-bold">
+                            @(c.DiscountType == "Fixed" ? $"{c.DiscountValue:F2} RON" : $"{c.DiscountValue:0.#}%")
+                        </td>
+                        <td class="py-3 px-4 text-slate-300">@c.MinOrderAmount.ToString("F2") RON</td>
+                        <td class="py-3 px-4 text-slate-300">@c.CurrentUses / @(c.MaxUses?.ToString() ?? "∞")</td>
+                        <td class="py-3 px-4 @(expired ? "text-rose-400" : "text-slate-400")">
+                            @(c.ExpiresAt?.ToString("dd.MM.yyyy") ?? "Nelimitat")
+                        </td>
+                        <td class="py-3 px-4">
+                            @if (expired)
+                            {
+                                <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">Expirat</span>
+                            }
+                            else if (c.IsActive)
+                            {
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Activ</span>
+                            }
+                            else
+                            {
+                                <span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">Inactiv</span>
+                            }
+                        </td>
+                        <td class="py-3 px-4 text-right space-x-2">
+                            <form method="post" asp-page-handler="Toggle" class="inline">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <button type="submit" class="px-2.5 py-1 rounded-lg border border-slate-700 text-slate-200 hover:border-gold">
+                                    @(c.IsActive ? "Dezactivează" : "Activează")
+                                </button>
+                            </form>
+                            <form method="post" asp-page-handler="Delete" class="inline">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <button type="submit" class="px-2.5 py-1 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500 hover:text-white">
+                                    Șterge
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
