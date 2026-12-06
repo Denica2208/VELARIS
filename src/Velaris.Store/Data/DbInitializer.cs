@@ -68,7 +68,80 @@ public static class DbInitializer
                 FOREIGN KEY (OrderId) REFERENCES Orders(Id) ON DELETE CASCADE,
                 FOREIGN KEY (ProductId) REFERENCES Products(Id) ON DELETE RESTRICT
             );
+
+            CREATE TABLE IF NOT EXISTS PromoCodes (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Code TEXT NOT NULL UNIQUE,
+                DiscountType TEXT NOT NULL DEFAULT 'Percentage',
+                DiscountValue NUMERIC(10,2) NOT NULL,
+                MinOrderAmount NUMERIC(10,2) NOT NULL DEFAULT 0,
+                IsActive INTEGER NOT NULL DEFAULT 1,
+                ExpiresAt TEXT NULL,
+                MaxUses INTEGER NULL,
+                CurrentUses INTEGER NOT NULL DEFAULT 0,
+                CreatedAt TEXT NOT NULL
+            );
         ");
+
+        // Ensure Orders.PromoCodeUsed exists on upgraded databases and Products.RowVersion is populated (A7 & B5)
+        try
+        {
+            context.Database.ExecuteSqlRaw("ALTER TABLE Orders ADD COLUMN PromoCodeUsed TEXT NULL;");
+        }
+        catch
+        {
+            // Column already exists
+        }
+
+        context.Database.ExecuteSqlRaw("UPDATE Products SET RowVersion = randomblob(16) WHERE RowVersion IS NULL;");
+
+        // Seed default promo discount coupons if empty (B5 Bonus)
+        if (!context.PromoCodes.Any())
+        {
+            context.PromoCodes.AddRange(
+                new PromoCode
+                {
+                    Code = "VELARIS10",
+                    DiscountType = "Percentage",
+                    DiscountValue = 10.00m,
+                    MinOrderAmount = 100.00m,
+                    IsActive = true,
+                    ExpiresAt = DateTime.UtcNow.AddMonths(6),
+                    MaxUses = 500
+                },
+                new PromoCode
+                {
+                    Code = "CAPSULE20",
+                    DiscountType = "Percentage",
+                    DiscountValue = 20.00m,
+                    MinOrderAmount = 400.00m,
+                    IsActive = true,
+                    ExpiresAt = DateTime.UtcNow.AddMonths(6),
+                    MaxUses = 200
+                },
+                new PromoCode
+                {
+                    Code = "WELCOME50",
+                    DiscountType = "Fixed",
+                    DiscountValue = 50.00m,
+                    MinOrderAmount = 250.00m,
+                    IsActive = true,
+                    ExpiresAt = DateTime.UtcNow.AddMonths(6),
+                    MaxUses = 300
+                },
+                new PromoCode
+                {
+                    Code = "EXPIRED25",
+                    DiscountType = "Percentage",
+                    DiscountValue = 25.00m,
+                    MinOrderAmount = 0.00m,
+                    IsActive = true,
+                    ExpiresAt = DateTime.UtcNow.AddDays(-10),
+                    MaxUses = 100
+                }
+            );
+            context.SaveChanges();
+        }
 
         // Seed users if empty
         if (!context.Users.Any())

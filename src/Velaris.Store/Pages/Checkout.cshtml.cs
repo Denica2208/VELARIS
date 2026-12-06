@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -13,11 +12,13 @@ public class CheckoutModel : PageModel
 {
     private readonly VelarisDbContext _context;
     private readonly CartService _cartService;
+    private readonly CouponService _couponService;
 
-    public CheckoutModel(VelarisDbContext context, CartService cartService)
+    public CheckoutModel(VelarisDbContext context, CartService cartService, CouponService couponService)
     {
         _context = context;
         _cartService = cartService;
+        _couponService = couponService;
     }
 
     [BindProperty]
@@ -51,11 +52,19 @@ public class CheckoutModel : PageModel
     [Display(Name = "Metodă de Livrare")]
     public string DeliveryMethod { get; set; } = "Fan Courier Standard";
 
+    [BindProperty]
+    [Display(Name = "Cod Promoțional (B5)")]
+    public string? PromoCode { get; set; }
+
+    public decimal AppliedDiscount { get; set; }
+    public string? CouponFeedback { get; set; }
+    public bool CouponValid { get; set; }
+
     public List<CartItem> CartItems { get; set; } = new();
 
     public decimal Subtotal => CartItems.Sum(i => (i.Product?.Price ?? 0m) * i.Quantity);
     public decimal ShippingCost => DeliveryMethod == "DPD Express Priority" ? 30.00m : (Subtotal >= 300m ? 0.00m : 15.00m);
-    public decimal TotalAmount => Subtotal + ShippingCost;
+    public decimal TotalAmount => Math.Max(0m, Subtotal - AppliedDiscount) + ShippingCost;
 
     [TempData]
     public string? ErrorMessage { get; set; }
@@ -68,7 +77,6 @@ public class CheckoutModel : PageModel
             return RedirectToPage("/Cart");
         }
 
-        // Pre-fill user data if authenticated
         var userId = _cartService.GetCurrentUserId();
         if (!string.IsNullOrEmpty(userId))
         {
@@ -78,9 +86,29 @@ public class CheckoutModel : PageModel
                 CustomerName = user.FullName;
                 CustomerEmail = user.Email;
                 ShippingAddress = user.ShippingAddress;
-                City = "București";
-                PostalCode = "010101";
+                City = string.IsNullOrWhiteSpace(user.City) ? "București" : user.City;
+                PostalCode = string.IsNullOrWhiteSpace(user.PostalCode) ? "010101" : user.PostalCode;
             }
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostApplyCouponAsync()
+    {
+        CartItems = await _cartService.GetCartItemsAsync();
+        if (!CartItems.Any()) return RedirectToPage("/Cart");
+
+        // Clear validation errors for shipping inputs when only testing coupon code
+        ModelState.Clear();
+
+        var (isValid, discount, coupon, message) = await _couponService.ValidateAndCalculateDiscountAsync(PromoCode, Subtotal);
+        CouponValid = isValid;
+        AppliedDiscount = discount;
+        CouponFeedback = message;
+        if (isValid && coupon != null)
+        {
+            PromoCode = coupon.Code;
         }
 
         return Page();
@@ -94,12 +122,32 @@ public class CheckoutModel : PageModel
             return RedirectToPage("/Cart");
         }
 
+        // Re-validate promo code server-side (B5)
+        decimal discountAmount = 0m;
+        string? appliedCode = null;
+        if (!string.IsNullOrWhiteSpace(PromoCode))
+        {
+            var (isValid, discount, coupon, message) = await _couponService.ValidateAndCalculateDiscountAsync(PromoCode, Subtotal);
+            if (!isValid)
+            {
+                CouponValid = false;
+                CouponFeedback = message;
+                ErrorMessage = message;
+                return Page();
+            }
+
+            discountAmount = discount;
+            appliedCode = coupon?.Code;
+            AppliedDiscount = discount;
+            CouponValid = true;
+            CouponFeedback = message;
+        }
+
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
-        // Check stock availability for all cart items
         foreach (var item in CartItems)
         {
             if (item.Product == null || item.Quantity > item.Product.StockLevel)
@@ -109,14 +157,12 @@ public class CheckoutModel : PageModel
             }
         }
 
-        // Calculate delivery fee
-        decimal shippingFee = DeliveryMethod == "DPD Express Priority" 
-            ? 30.00m 
+        decimal shippingFee = DeliveryMethod == "DPD Express Priority"
+            ? 30.00m
             : (Subtotal >= 300m ? 0.00m : 15.00m);
 
-        decimal finalTotal = Subtotal + shippingFee;
+        decimal finalTotal = Math.Max(0m, Subtotal - discountAmount) + shippingFee;
 
-        // Generate unique order number (VEL-2026-XXXX)
         string orderNumber;
         do
         {
@@ -137,19 +183,20 @@ public class CheckoutModel : PageModel
             DeliveryMethod = DeliveryMethod,
             Subtotal = Subtotal,
             ShippingCost = shippingFee,
-            DiscountAmount = 0.00m,
+            DiscountAmount = discountAmount,
+            PromoCodeUsed = appliedCode,
             TotalAmount = finalTotal,
-            Status = "New", // Initial state ready for payment/shipping
+            Status = "New",
+            StripeSessionId = $"cs_test_velaris_{Guid.NewGuid():N}",
             CreatedAt = DateTime.UtcNow
         };
 
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();
 
-        // Create OrderItems
         foreach (var item in CartItems)
         {
-            var orderItem = new OrderItem
+            _context.OrderItems.Add(new OrderItem
             {
                 OrderId = order.Id,
                 ProductId = item.ProductId,
@@ -158,15 +205,19 @@ public class CheckoutModel : PageModel
                 SelectedSize = item.SelectedSize,
                 UnitPrice = item.Product?.Price ?? 0m,
                 Quantity = item.Quantity
-            };
-            _context.OrderItems.Add(orderItem);
+            });
         }
 
         await _context.SaveChangesAsync();
 
-        // Clear cart items
+        if (!string.IsNullOrEmpty(appliedCode))
+        {
+            await _couponService.IncrementUsageAsync(appliedCode);
+        }
+
         await _cartService.ClearCartAsync();
 
-        return RedirectToPage("/Confirmation", new { orderNumber });
+        // Redirect to Stripe Sandbox Payment step (A6)
+        return RedirectToPage("/Payment/Stripe", new { orderNumber });
     }
 }
