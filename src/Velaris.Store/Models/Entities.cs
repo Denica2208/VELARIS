@@ -6,13 +6,13 @@ namespace Velaris.Store.Models;
 public class Category
 {
     public int Id { get; set; }
-    
+
     [Required, MaxLength(100)]
     public string Name { get; set; } = string.Empty;
-    
+
     [Required, MaxLength(100)]
     public string Slug { get; set; } = string.Empty;
-    
+
     [MaxLength(500)]
     public string Description { get; set; } = string.Empty;
 
@@ -22,7 +22,7 @@ public class Category
 public class Product
 {
     public int Id { get; set; }
-    
+
     public int CategoryId { get; set; }
     public Category? Category { get; set; }
 
@@ -48,8 +48,9 @@ public class Product
 
     public string ImageUrl { get; set; } = string.Empty;
 
-    [Timestamp]
-    public byte[]? RowVersion { get; set; }
+    // Optimistic concurrency token (A7) — managed explicitly for SQLite compatibility
+    [ConcurrencyCheck]
+    public byte[] RowVersion { get; set; } = Guid.NewGuid().ToByteArray();
 }
 
 public class User
@@ -68,7 +69,7 @@ public class User
     public string ShippingAddress { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
     public string PostalCode { get; set; } = string.Empty;
-    
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
@@ -146,6 +147,9 @@ public class Order
     [Column(TypeName = "decimal(10,2)")]
     public decimal DiscountAmount { get; set; } = 0.00m;
 
+    [MaxLength(32)]
+    public string? PromoCodeUsed { get; set; }
+
     [Column(TypeName = "decimal(10,2)")]
     public decimal TotalAmount { get; set; }
 
@@ -183,4 +187,34 @@ public class OrderItem
     public decimal UnitPrice { get; set; }
 
     public int Quantity { get; set; } = 1;
+}
+
+/// <summary>
+/// Promo discount coupon entity (B5 Bonus).
+/// </summary>
+public class PromoCode
+{
+    public int Id { get; set; }
+
+    [Required, MaxLength(32)]
+    public string Code { get; set; } = string.Empty;
+
+    [Required, MaxLength(16)]
+    public string DiscountType { get; set; } = "Percentage"; // "Percentage" or "Fixed"
+
+    [Column(TypeName = "decimal(10,2)")]
+    public decimal DiscountValue { get; set; }
+
+    [Column(TypeName = "decimal(10,2)")]
+    public decimal MinOrderAmount { get; set; } = 0.00m;
+
+    public bool IsActive { get; set; } = true;
+
+    public DateTime? ExpiresAt { get; set; }
+
+    public int? MaxUses { get; set; }
+
+    public int CurrentUses { get; set; } = 0;
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

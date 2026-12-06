@@ -16,6 +16,7 @@ public class VelarisDbContext : DbContext
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +34,12 @@ public class VelarisDbContext : DbContext
             .HasIndex(p => p.Slug)
             .IsUnique();
 
+        // Explicit optimistic concurrency token for SQLite (A7)
+        modelBuilder.Entity<Product>()
+            .Property(p => p.RowVersion)
+            .IsConcurrencyToken()
+            .ValueGeneratedNever();
+
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Email)
             .IsUnique();
@@ -46,5 +53,40 @@ public class VelarisDbContext : DbContext
 
         modelBuilder.Entity<WishlistItem>()
             .HasIndex(w => new { w.UserId, w.SessionId, w.ProductId });
+
+        modelBuilder.Entity<PromoCode>()
+            .HasIndex(p => p.Code)
+            .IsUnique();
+    }
+
+    public override int SaveChanges()
+    {
+        BumpProductConcurrencyTokens();
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        BumpProductConcurrencyTokens();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void BumpProductConcurrencyTokens()
+    {
+        foreach (var entry in ChangeTracker.Entries<Product>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                if (entry.Entity.RowVersion == null || entry.Entity.RowVersion.Length == 0)
+                {
+                    entry.Entity.RowVersion = Guid.NewGuid().ToByteArray();
+                }
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                // Keep OriginalValue intact for WHERE RowVersion = @orig, set new CurrentValue for SET RowVersion = @new
+                entry.Property(p => p.RowVersion).CurrentValue = Guid.NewGuid().ToByteArray();
+            }
+        }
     }
 }
