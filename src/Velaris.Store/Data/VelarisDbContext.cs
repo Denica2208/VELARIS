@@ -17,6 +17,8 @@ public class VelarisDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
+    public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
+    public DbSet<SentEmailLog> SentEmails => Set<SentEmailLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,6 +59,12 @@ public class VelarisDbContext : DbContext
         modelBuilder.Entity<PromoCode>()
             .HasIndex(p => p.Code)
             .IsUnique();
+
+        modelBuilder.Entity<ProductReview>()
+            .HasIndex(r => new { r.ProductId, r.UserId });
+
+        modelBuilder.Entity<SentEmailLog>()
+            .HasIndex(e => e.OrderNumber);
     }
 
     public override int SaveChanges()

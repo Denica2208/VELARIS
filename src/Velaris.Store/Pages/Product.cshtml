@@ -170,6 +170,124 @@
                 </div>
             </div>
         </div>
+
+        <!-- B2: Data-Driven Recommendations (Similar Products & Frequently Bought Together) -->
+        @if (Model.Recommendations.Any())
+        {
+            <section class="mt-16 pt-12 border-t gold-border">
+                <div class="flex items-end justify-between mb-6">
+                    <div>
+                        <span class="text-xs uppercase font-bold text-gold tracking-widest">Calculat Dinamic din Date (B2)</span>
+                        <h2 class="text-2xl font-extrabold font-display text-white mt-1">Piese Similare &amp; Recomandate</h2>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    @foreach (var rec in Model.Recommendations)
+                    {
+                        <a href="/Product/@rec.Product.Slug" class="bg-surface/80 border gold-border rounded-2xl overflow-hidden hover:border-gold/60 transition group flex flex-col">
+                            <div class="relative aspect-[4/5] bg-canvas overflow-hidden">
+                                <img src="@rec.Product.ImageUrl" asp-append-version="true" alt="@rec.Product.Name"
+                                     class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500" loading="lazy" />
+                                <span class="absolute bottom-2.5 left-2.5 bg-canvas/85 backdrop-blur-sm border gold-border px-2.5 py-0.5 rounded-full text-[10px] font-bold text-gold">
+                                    @rec.Reason
+                                </span>
+                            </div>
+                            <div class="p-4 flex flex-col justify-between flex-grow">
+                                <div class="text-xs font-bold text-white group-hover:text-gold transition line-clamp-2">@rec.Product.Name</div>
+                                <div class="text-sm font-extrabold text-gold mt-2">@rec.Product.Price.ToString("F2") RON</div>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+
+        <!-- B3: Verified Buyer Reviews & Ratings -->
+        <section class="mt-16 pt-12 border-t gold-border">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                <div>
+                    <span class="text-xs uppercase font-bold text-gold tracking-widest">Recenzii Clienți Verificați (B3)</span>
+                    <h2 class="text-2xl font-extrabold font-display text-white mt-1">
+                        Evaluări &amp; Recenzii
+                        @if (Model.Reviews.Any())
+                        {
+                            <span class="text-gold text-xl ml-2">★ @Model.AverageRating.ToString("0.0")</span>
+                            <span class="text-xs text-slate-400 font-normal ml-1">(@Model.Reviews.Count @(Model.Reviews.Count == 1 ? "recenzie" : "recenzii"))</span>
+                        }
+                    </h2>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Reviews List -->
+                <div class="lg:col-span-7 space-y-4">
+                    @if (!Model.Reviews.Any())
+                    {
+                        <div class="bg-surface/50 border gold-border rounded-2xl p-6 text-xs text-slate-400">
+                            Acest produs nu are încă recenzii vizibile. Fii primul client verificat care își lasă părerea!
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var rev in Model.Reviews)
+                        {
+                            <div class="bg-surface/70 border gold-border rounded-2xl p-5 space-y-2">
+                                <div class="flex items-center justify-between text-xs">
+                                    <div class="flex items-center space-x-2">
+                                        <strong class="text-white">@rev.AuthorName</strong>
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">Achiziție Verificată</span>
+                                    </div>
+                                    <span class="text-slate-400">@rev.CreatedAt.ToString("dd MMM yyyy")</span>
+                                </div>
+                                <div class="text-gold text-sm tracking-widest">
+                                    @(new string('★', rev.Rating))<span class="text-slate-600">@(new string('★', 5 - rev.Rating))</span>
+                                </div>
+                                <p class="text-xs text-slate-300 leading-relaxed">@rev.Comment</p>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Review Submission Card (Verified Purchasers Only) -->
+                <div class="lg:col-span-5">
+                    <div class="bg-surface/80 border gold-border rounded-2xl p-6">
+                        <h3 class="text-sm font-bold text-white mb-3">Adaugă o Recenzie</h3>
+                        @if (Model.CanReview)
+                        {
+                            <form method="post" asp-page-handler="SubmitReview" class="space-y-4 text-xs">
+                                <input type="hidden" name="productId" value="@Model.Product.Id" />
+                                <input type="hidden" name="slug" value="@Model.Product.Slug" />
+                                <div>
+                                    <label class="block text-slate-400 mb-1 font-semibold">Rating (1–5 stele)</label>
+                                    <select name="rating" class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white">
+                                        <option value="5" selected>★★★★★ — 5 / 5 Excelent</option>
+                                        <option value="4">★★★★☆ — 4 / 5 Foarte bun</option>
+                                        <option value="3">★★★☆☆ — 3 / 5 Bun</option>
+                                        <option value="2">★★☆☆☆ — 2 / 5 Sub așteptări</option>
+                                        <option value="1">★☆☆☆☆ — 1 / 5 Nesatisfăcător</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-slate-400 mb-1 font-semibold">Experiența ta cu produsul</label>
+                                    <textarea name="comment" rows="3" required minlength="5" placeholder="Material, croială, mărime..."
+                                              class="w-full bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-gold"></textarea>
+                                </div>
+                                <button type="submit" class="w-full bg-gold hover:bg-gold-light text-canvas font-bold py-2.5 px-4 rounded-xl transition">
+                                    Publică Recenzie Verificată (B3)
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                🔒 Doar clienții autentificați care au <strong>cumpărat și achitat</strong> această piesă pot publica o recenzie (criteriu anti-spam B3).
+                            </p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 
     <script>

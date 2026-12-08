@@ -1,0 +1,84 @@
+@page
+@model Velaris.Store.Pages.Admin.ReviewsModel
+@{
+    ViewData["Title"] = "Admin Moderare Recenzii (B3)";
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b gold-border mb-8 gap-4">
+        <div>
+            <span class="text-xs uppercase font-bold text-gold tracking-widest">Admin Panel · Review Moderation (B3 Bonus)</span>
+            <h1 class="text-3xl font-extrabold font-display text-white mt-1">Moderare Recenzii Clienți</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <a href="/Admin" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
+            <a href="/Admin/Sales" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Sales (B4)</a>
+            <a href="/Admin/Products" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Produse</a>
+            <a href="/Admin/Categories" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Categorii</a>
+            <a href="/Admin/Orders" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Comenzi</a>
+            <a href="/Admin/Coupons" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Cupoane</a>
+            <a href="/Admin/Reviews" class="px-3 py-2 rounded-xl bg-gold text-canvas">Recenzii (B3)</a>
+            <a href="/Admin/Emails" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Email-uri (B6)</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="mb-6 p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs">@Model.SuccessMessage</div>
+    }
+
+    @if (!Model.Reviews.Any())
+    {
+        <div class="bg-surface/70 border gold-border rounded-3xl p-10 text-center text-sm text-slate-400">
+            Nu există recenzii publicate încă. După ce un client achită o comandă, poate lăsa o recenzie pe pagina produsului, iar tu o poți modera (ascunde/afișa) aici.
+        </div>
+    }
+    else
+    {
+        <div class="bg-surface/80 border gold-border rounded-3xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-canvas text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-3.5 px-4">Produs</th>
+                            <th class="py-3.5 px-4">Autor</th>
+                            <th class="py-3.5 px-4">Rating</th>
+                            <th class="py-3.5 px-4">Comentariu</th>
+                            <th class="py-3.5 px-4">Status</th>
+                            <th class="py-3.5 px-4 text-right">Moderare</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/70">
+                        @foreach (var r in Model.Reviews)
+                        {
+                            <tr class="@(r.IsHidden ? "opacity-60" : "")">
+                                <td class="py-3 px-4 font-bold text-white">@r.Product?.Name</td>
+                                <td class="py-3 px-4 text-slate-300">@r.AuthorName<div class="text-[10px] text-slate-500">@r.CreatedAt.ToString("dd.MM.yyyy HH:mm")</div></td>
+                                <td class="py-3 px-4 text-gold font-bold">★ @r.Rating / 5</td>
+                                <td class="py-3 px-4 text-slate-300 max-w-md">@r.Comment</td>
+                                <td class="py-3 px-4">
+                                    @if (r.IsHidden)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">Ascunsă</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">Vizibilă</span>
+                                    }
+                                </td>
+                                <td class="py-3 px-4 text-right">
+                                    <form method="post" asp-page-handler="ToggleHide" class="inline">
+                                        <input type="hidden" name="reviewId" value="@r.Id" />
+                                        <button type="submit" class="px-3 py-1.5 rounded-lg border font-bold transition @(r.IsHidden ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500 hover:text-canvas" : "border-rose-500/40 text-rose-300 hover:bg-rose-500 hover:text-white")">
+                                            @(r.IsHidden ? "Afișează" : "Ascunde")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

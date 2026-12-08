@@ -81,6 +81,30 @@ public static class DbInitializer
                 CurrentUses INTEGER NOT NULL DEFAULT 0,
                 CreatedAt TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS ProductReviews (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ProductId INTEGER NOT NULL,
+                UserId TEXT NOT NULL,
+                AuthorName TEXT NOT NULL,
+                Rating INTEGER NOT NULL DEFAULT 5,
+                Comment TEXT NOT NULL,
+                IsHidden INTEGER NOT NULL DEFAULT 0,
+                CreatedAt TEXT NOT NULL,
+                FOREIGN KEY (ProductId) REFERENCES Products(Id) ON DELETE CASCADE,
+                FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS SentEmails (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                RecipientEmail TEXT NOT NULL,
+                Subject TEXT NOT NULL,
+                HtmlBody TEXT NOT NULL,
+                OrderNumber TEXT NOT NULL,
+                DeliveryProvider TEXT NOT NULL DEFAULT 'Mailtrap SMTP',
+                Status TEXT NOT NULL DEFAULT 'Captured (Sandbox)',
+                SentAt TEXT NOT NULL
+            );
         ");
 
         // Ensure Orders.PromoCodeUsed exists on upgraded databases and Products.RowVersion is populated (A7 & B5)

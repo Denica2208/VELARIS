@@ -18,7 +18,11 @@
                 Îți mulțumim pentru comandă!
             </h1>
             <p class="text-slate-300 text-xs sm:text-sm max-w-lg mx-auto mt-2 leading-relaxed">
-                Am înregistrat comanda ta în sistemul VELARIS Capsule. Vei primi confirmarea detaliată și notificările de expediere pe email.
+                Am înregistrat comanda ta în sistemul VELARIS Capsule.
+                @if (Model.Order.Status == "Paid")
+                {
+                    <span class="block mt-1 text-emerald-300 font-semibold">✉ Email-ul tranzacțional de confirmare a fost trimis către @Model.Order.CustomerEmail (Mailtrap SMTP / Outbox — B6).</span>
+                }
             </p>
 
             <!-- Order Number Badge -->

@@ -218,3 +218,60 @@ public class PromoCode
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
+
+/// <summary>
+/// Customer product review & rating entity (B3 Bonus).
+/// Only verified buyers may submit a review; administrators can hide/unhide reviews.
+/// </summary>
+public class ProductReview
+{
+    public int Id { get; set; }
+
+    public int ProductId { get; set; }
+    public Product? Product { get; set; }
+
+    [Required]
+    public string UserId { get; set; } = string.Empty;
+    public User? User { get; set; }
+
+    [Required, MaxLength(128)]
+    public string AuthorName { get; set; } = string.Empty;
+
+    [Range(1, 5)]
+    public int Rating { get; set; } = 5;
+
+    [Required, MaxLength(1000)]
+    public string Comment { get; set; } = string.Empty;
+
+    public bool IsHidden { get; set; } = false;
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Audit log & sandbox outbox for transactional order confirmation emails (B6 Bonus).
+/// </summary>
+public class SentEmailLog
+{
+    public int Id { get; set; }
+
+    [Required, MaxLength(128)]
+    public string RecipientEmail { get; set; } = string.Empty;
+
+    [Required, MaxLength(200)]
+    public string Subject { get; set; } = string.Empty;
+
+    [Required]
+    public string HtmlBody { get; set; } = string.Empty;
+
+    [MaxLength(32)]
+    public string OrderNumber { get; set; } = string.Empty;
+
+    [MaxLength(64)]
+    public string DeliveryProvider { get; set; } = "Mailtrap SMTP";
+
+    [MaxLength(64)]
+    public string Status { get; set; } = "Captured (Sandbox)";
+
+    public DateTime SentAt { get; set; } = DateTime.UtcNow;
+}

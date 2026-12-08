@@ -12,17 +12,20 @@ public class IndexModel : PageModel
     private readonly VelarisDbContext _context;
     private readonly WishlistService _wishlistService;
     private readonly CartService _cartService;
+    private readonly ReviewService _reviewService;
 
-    public IndexModel(VelarisDbContext context, WishlistService wishlistService, CartService cartService)
+    public IndexModel(VelarisDbContext context, WishlistService wishlistService, CartService cartService, ReviewService reviewService)
     {
         _context = context;
         _wishlistService = wishlistService;
         _cartService = cartService;
+        _reviewService = reviewService;
     }
 
     public List<Product> Products { get; set; } = new();
     public List<Category> Categories { get; set; } = new();
     public HashSet<int> WishlistProductIds { get; set; } = new();
+    public Dictionary<int, ProductRatingSummary> RatingSummaries { get; set; } = new();
 
     public string? CurrentCategory { get; set; }
     public string? SearchQuery { get; set; }
@@ -122,9 +125,10 @@ public class IndexModel : PageModel
             .Take(PageSize)
             .ToListAsync();
 
-        // Load Wishlist IDs for quick favorite indicator
+        // Load Wishlist IDs & Catalog Rating Summaries (B7 & B3)
         var wishlistItems = await _wishlistService.GetWishlistItemsAsync();
         WishlistProductIds = wishlistItems.Select(w => w.ProductId).ToHashSet();
+        RatingSummaries = await _reviewService.GetCatalogRatingSummariesAsync();
     }
 
     public async Task<IActionResult> OnPostToggleWishlistAsync(int productId, string returnUrl)

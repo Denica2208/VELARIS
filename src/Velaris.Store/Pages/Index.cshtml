@@ -236,6 +236,15 @@
                                 <a href="/Product/@item.Slug">@item.Name</a>
                             </h3>
 
+                            @if (Model.RatingSummaries.TryGetValue(item.Id, out var ratingInfo))
+                            {
+                                <div class="flex items-center space-x-1 mt-1 text-xs">
+                                    <span class="text-gold">★</span>
+                                    <span class="font-bold text-white">@ratingInfo.AverageRating.ToString("0.0")</span>
+                                    <span class="text-slate-400">(@ratingInfo.ReviewCount @(ratingInfo.ReviewCount == 1 ? "recenzie" : "recenzii"))</span>
+                                </div>
+                            }
+
                             <p class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">
                                 @item.Description
                             </p>

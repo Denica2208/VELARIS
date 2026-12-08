@@ -20,6 +20,10 @@ builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<CouponService>();
 builder.Services.AddScoped<StripeWebhookService>();
 builder.Services.AddScoped<OrderWorkflowService>();
+builder.Services.AddScoped<RecommendationService>();
+builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<SalesAnalyticsService>();
+builder.Services.AddScoped<EmailService>();
 
 // Add Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

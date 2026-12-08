@@ -1,0 +1,141 @@
+@page
+@using System.Text.Json
+@model Velaris.Store.Pages.Admin.SalesModel
+@{
+    ViewData["Title"] = "Sales Dashboard & Analytics (B4)";
+    var labelsJson = JsonSerializer.Serialize(Model.Report.DailySeries.Select(d => d.DateLabel));
+    var revenueJson = JsonSerializer.Serialize(Model.Report.DailySeries.Select(d => d.Revenue));
+    var ordersJson = JsonSerializer.Serialize(Model.Report.DailySeries.Select(d => d.OrderCount));
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b gold-border mb-8 gap-4">
+        <div>
+            <span class="text-xs uppercase font-bold text-gold tracking-widest">Admin Panel · Sales Dashboard (B4 Bonus)</span>
+            <h1 class="text-3xl font-extrabold font-display text-white mt-1">Analiză Vânzări &amp; Top 5 Produse</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <a href="/Admin" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
+            <a href="/Admin/Sales" class="px-3 py-2 rounded-xl bg-gold text-canvas">Sales (B4)</a>
+            <a href="/Admin/Products" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Produse</a>
+            <a href="/Admin/Categories" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Categorii</a>
+            <a href="/Admin/Orders" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Comenzi</a>
+            <a href="/Admin/Coupons" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Cupoane</a>
+            <a href="/Admin/Reviews" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Recenzii</a>
+            <a href="/Admin/Emails" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Email-uri</a>
+        </div>
+    </div>
+
+    <!-- Date Range Selector -->
+    <div class="bg-surface/80 border gold-border rounded-2xl p-5 mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <form method="get" class="flex flex-wrap items-end gap-3 text-xs">
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">De la data</label>
+                <input type="date" name="startDate" value="@Model.StartDateInput" class="bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Până la data</label>
+                <input type="date" name="endDate" value="@Model.EndDateInput" class="bg-canvas border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <button type="submit" class="bg-gold hover:bg-gold-light text-canvas font-bold px-5 py-2.5 rounded-xl transition">
+                Actualizează Raportul
+            </button>
+        </form>
+
+        <div class="flex flex-wrap gap-2 text-xs">
+            <a href="/Admin/Sales?days=7" class="px-3 py-1.5 rounded-full bg-canvas border border-slate-700 text-slate-300 hover:border-gold">Ultimele 7 zile</a>
+            <a href="/Admin/Sales?days=14" class="px-3 py-1.5 rounded-full bg-canvas border border-slate-700 text-slate-300 hover:border-gold">Ultimele 14 zile</a>
+            <a href="/Admin/Sales?days=30" class="px-3 py-1.5 rounded-full bg-canvas border border-slate-700 text-slate-300 hover:border-gold">Ultimele 30 zile</a>
+        </div>
+    </div>
+
+    <!-- KPI Row (Total Revenue, Paid Orders, Average Order Value) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+        <div class="bg-surface/80 border gold-border rounded-2xl p-6 shadow-lg">
+            <div class="text-xs uppercase font-bold text-slate-400">Venit Total în Interval</div>
+            <div class="text-3xl font-extrabold text-gold font-display mt-2">@Model.Report.TotalRevenue.ToString("F2") RON</div>
+            <div class="text-[11px] text-slate-400 mt-1">@Model.StartDateInput &rarr; @Model.EndDateInput</div>
+        </div>
+        <div class="bg-surface/80 border gold-border rounded-2xl p-6 shadow-lg">
+            <div class="text-xs uppercase font-bold text-slate-400">Valoare Medie Comandă (AOV)</div>
+            <div class="text-3xl font-extrabold text-emerald-400 font-display mt-2">@Model.Report.AverageOrderValue.ToString("F2") RON</div>
+            <div class="text-[11px] text-slate-400 mt-1">Calculat pe comenzi plătite / livrate</div>
+        </div>
+        <div class="bg-surface/80 border gold-border rounded-2xl p-6 shadow-lg">
+            <div class="text-xs uppercase font-bold text-slate-400">Comenzi Confirmate</div>
+            <div class="text-3xl font-extrabold text-white font-display mt-2">@Model.Report.OrderCount</div>
+            <div class="text-[11px] text-slate-400 mt-1">Status: Paid / Shipped / Delivered</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Daily Sales Chart (7 cols) -->
+        <div class="lg:col-span-7 bg-surface/80 border gold-border rounded-3xl p-6 shadow-xl">
+            <h2 class="text-base font-bold text-white font-display mb-4">Grafic Vânzări Zilnice (RON)</h2>
+            <div class="h-72">
+                <canvas id="dailySalesChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Top 5 Products (5 cols) -->
+        <div class="lg:col-span-5 bg-surface/80 border gold-border rounded-3xl p-6 shadow-xl">
+            <h2 class="text-base font-bold text-white font-display mb-4">Top 5 Produse Vândute</h2>
+            @if (!Model.Report.TopProducts.Any())
+            {
+                <p class="text-xs text-slate-400">Nu există vânzări confirmate în intervalul selectat. Plasează și plătește o comandă pentru a vedea topul live!</p>
+            }
+            else
+            {
+                <div class="space-y-3">
+                    @{ int rank = 1; }
+                    @foreach (var item in Model.Report.TopProducts)
+                    {
+                        <div class="flex items-center justify-between text-xs p-3 rounded-xl bg-canvas border border-slate-800">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-6 h-6 rounded-full bg-gold/20 text-gold font-extrabold flex items-center justify-center">#@rank</span>
+                                <div>
+                                    <div class="font-bold text-white line-clamp-1">@item.ProductName</div>
+                                    <div class="text-[11px] text-slate-400">@item.SKU &bull; @item.UnitsSold buc. vândute</div>
+                                </div>
+                            </div>
+                            <div class="font-extrabold text-gold whitespace-nowrap ml-2">@item.Revenue.ToString("F2") RON</div>
+                        </div>
+                        rank++;
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    const ctx = document.getElementById('dailySalesChart');
+    if (ctx && typeof Chart !== 'undefined') {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(labelsJson),
+                datasets: [{
+                    label: 'Vânzări zilnice (RON)',
+                    data: @Html.Raw(revenueJson),
+                    backgroundColor: 'rgba(229, 184, 105, 0.72)',
+                    borderColor: '#E5B869',
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#CBD5E1' } }
+                },
+                scales: {
+                    x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { beginAtZero: true, ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+                }
+            }
+        });
+    }
+</script>

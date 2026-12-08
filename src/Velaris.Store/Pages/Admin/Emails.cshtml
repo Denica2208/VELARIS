@@ -1,0 +1,55 @@
+@page
+@model Velaris.Store.Pages.Admin.EmailsModel
+@{
+    ViewData["Title"] = "Transactional Email Outbox / Mailtrap (B6)";
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b gold-border mb-8 gap-4">
+        <div>
+            <span class="text-xs uppercase font-bold text-gold tracking-widest">Admin Panel · Mailtrap SMTP &amp; Outbox (B6 Bonus)</span>
+            <h1 class="text-3xl font-extrabold font-display text-white mt-1">Email-uri Tranzacționale Trimise</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <a href="/Admin" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Overview</a>
+            <a href="/Admin/Sales" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Sales (B4)</a>
+            <a href="/Admin/Products" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Produse</a>
+            <a href="/Admin/Categories" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Categorii</a>
+            <a href="/Admin/Orders" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Comenzi</a>
+            <a href="/Admin/Coupons" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Cupoane</a>
+            <a href="/Admin/Reviews" class="px-3 py-2 rounded-xl bg-surface border gold-border text-slate-200 hover:border-gold">Recenzii</a>
+            <a href="/Admin/Emails" class="px-3 py-2 rounded-xl bg-gold text-canvas">Email-uri (B6)</a>
+        </div>
+    </div>
+
+    @if (!Model.Emails.Any())
+    {
+        <div class="bg-surface/70 border gold-border rounded-3xl p-10 text-center text-sm text-slate-400">
+            Nu au fost trimise încă email-uri de confirmare. Plătește o comandă prin Stripe Sandbox pentru a genera și trimite automat confirmarea HTML (B6)!
+        </div>
+    }
+    else
+    {
+        <div class="space-y-6">
+            @foreach (var mail in Model.Emails)
+            {
+                <div class="bg-surface/80 border gold-border rounded-3xl overflow-hidden shadow-xl">
+                    <div class="bg-canvas px-6 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div>
+                            <strong class="text-gold">@mail.Subject</strong>
+                            <div class="text-slate-400 mt-0.5">
+                                Către: <span class="text-white">@mail.RecipientEmail</span> &bull; Comandă: <span class="text-gold">@mail.OrderNumber</span> &bull; @mail.SentAt.ToString("dd.MM.yyyy HH:mm:ss") UTC
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold text-[11px]">
+                            @mail.Status
+                        </span>
+                    </div>
+                    <div class="p-6 bg-canvas/50">
+                        @Html.Raw(mail.HtmlBody)
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

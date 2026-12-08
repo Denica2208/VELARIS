@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Velaris.Store.Data;
 using Velaris.Store.Models;
 using Velaris.Store.Services;
@@ -464,7 +465,10 @@ public class VelarisBackendTests
             typeof(Velaris.Store.Pages.Admin.ProductsModel),
             typeof(Velaris.Store.Pages.Admin.CategoriesModel),
             typeof(Velaris.Store.Pages.Admin.OrdersModel),
-            typeof(Velaris.Store.Pages.Admin.CouponsModel)
+            typeof(Velaris.Store.Pages.Admin.CouponsModel),
+            typeof(Velaris.Store.Pages.Admin.ReviewsModel),
+            typeof(Velaris.Store.Pages.Admin.SalesModel),
+            typeof(Velaris.Store.Pages.Admin.EmailsModel)
         };
 
         foreach (var pageType in adminPageTypes)
@@ -520,5 +524,189 @@ public class VelarisBackendTests
         var refreshedProduct = await ctx.Products.AsNoTracking().FirstAsync(p => p.Id == product.Id);
         Assert.Equal("New", refreshedOrder.Status);
         Assert.Equal(initialStock, refreshedProduct.StockLevel);
+    }
+
+    // ==================== B2: DATA-DRIVEN RECOMMENDATIONS ====================
+
+    [Fact]
+    public async Task T18_Recommendations_ComputesSimilarAndCoPurchasedProductsFromData()
+    {
+        var (ctx, conn) = CreateSqliteContext();
+        using var _ = conn;
+        var products = await ctx.Products.OrderBy(p => p.Id).ToListAsync();
+        var primary = products[0];
+        var coPurchased = products.Last(); // Different category, boosted by order co-occurrence
+
+        ctx.Orders.Add(new Order
+        {
+            OrderNumber = "VEL-REC-01",
+            CustomerName = "Rec Client",
+            CustomerEmail = "rec@test.com",
+            ShippingAddress = "Str. Rec 1",
+            City = "Craiova",
+            PostalCode = "200100",
+            Subtotal = primary.Price + coPurchased.Price,
+            TotalAmount = primary.Price + coPurchased.Price,
+            Status = "Paid",
+            Items = new List<OrderItem>
+            {
+                new() { ProductId = primary.Id, SKU = primary.SKU, ProductName = primary.Name, SelectedSize = "M", UnitPrice = primary.Price, Quantity = 1 },
+                new() { ProductId = coPurchased.Id, SKU = coPurchased.SKU, ProductName = coPurchased.Name, SelectedSize = "M", UnitPrice = coPurchased.Price, Quantity = 1 }
+            }
+        });
+        await ctx.SaveChangesAsync();
+
+        var recService = new RecommendationService(ctx);
+        var recs = await recService.GetRecommendationsForProductAsync(primary.Id, 4);
+
+        Assert.Equal(4, recs.Count);
+        Assert.DoesNotContain(recs, r => r.Product.Id == primary.Id);
+        Assert.All(recs, r => Assert.True(r.Score > 0));
+    }
+
+    // ==================== B3: VERIFIED BUYER REVIEWS & ADMIN HIDE ====================
+
+    [Fact]
+    public async Task T19_Reviews_NonBuyerIsRejected_VerifiedBuyerSucceedsAndAdminCanHide()
+    {
+        var (ctx, conn) = CreateSqliteContext();
+        using var _ = conn;
+        var user = await ctx.Users.FirstAsync(u => u.Role == "Customer");
+        var product = await ctx.Products.FirstAsync();
+        var reviewService = new ReviewService(ctx);
+
+        // 1. Before buying -> MUST be rejected
+        var (okBefore, msgBefore) = await reviewService.SubmitReviewAsync(user.Id, user.FullName, product.Id, 5, "Great cashmere!");
+        Assert.False(okBefore);
+        Assert.Contains("cumpărat", msgBefore);
+
+        // 2. After paid order -> succeeds & appears in catalog rating average
+        ctx.Orders.Add(new Order
+        {
+            OrderNumber = "VEL-REV-01",
+            UserId = user.Id,
+            CustomerName = user.FullName,
+            CustomerEmail = user.Email,
+            ShippingAddress = "Str. Test 1",
+            City = "Craiova",
+            PostalCode = "200100",
+            Subtotal = product.Price,
+            TotalAmount = product.Price,
+            Status = "Paid",
+            Items = new List<OrderItem>
+            {
+                new() { ProductId = product.Id, SKU = product.SKU, ProductName = product.Name, SelectedSize = "M", UnitPrice = product.Price, Quantity = 1 }
+            }
+        });
+        await ctx.SaveChangesAsync();
+
+        var (okAfter, _) = await reviewService.SubmitReviewAsync(user.Id, user.FullName, product.Id, 5, "Excelent material și croială!");
+        Assert.True(okAfter);
+
+        var summaries = await reviewService.GetCatalogRatingSummariesAsync();
+        Assert.True(summaries.ContainsKey(product.Id));
+        Assert.Equal(5.0, summaries[product.Id].AverageRating);
+
+        // 3. Admin hides review -> excluded from visible reviews & catalog rating
+        var review = await ctx.ProductReviews.FirstAsync(r => r.ProductId == product.Id);
+        var (toggled, _) = await reviewService.ToggleHideReviewAsync(review.Id);
+        Assert.True(toggled);
+        Assert.Empty(await reviewService.GetVisibleReviewsForProductAsync(product.Id));
+    }
+
+    // ==================== B4: SALES ANALYTICS DASHBOARD ====================
+
+    [Fact]
+    public async Task T20_SalesDashboard_ComputesRevenueAovDailySeriesAndTop5Products()
+    {
+        var (ctx, conn) = CreateSqliteContext();
+        using var _ = conn;
+        var p1 = await ctx.Products.FirstAsync();
+        var today = DateTime.UtcNow.Date;
+
+        ctx.Orders.AddRange(
+            new Order
+            {
+                OrderNumber = "VEL-SAL-01", CustomerName = "A", CustomerEmail = "a@test.com",
+                ShippingAddress = "S1", City = "Craiova", PostalCode = "200100",
+                Subtotal = 400m, TotalAmount = 400m, Status = "Paid", CreatedAt = today.AddHours(10),
+                Items = new List<OrderItem> { new() { ProductId = p1.Id, SKU = p1.SKU, ProductName = p1.Name, SelectedSize = "M", UnitPrice = 200m, Quantity = 2 } }
+            },
+            new Order
+            {
+                OrderNumber = "VEL-SAL-02", CustomerName = "B", CustomerEmail = "b@test.com",
+                ShippingAddress = "S2", City = "Craiova", PostalCode = "200100",
+                Subtotal = 600m, TotalAmount = 600m, Status = "Delivered", CreatedAt = today.AddHours(14),
+                Items = new List<OrderItem> { new() { ProductId = p1.Id, SKU = p1.SKU, ProductName = p1.Name, SelectedSize = "L", UnitPrice = 200m, Quantity = 3 } }
+            },
+            new Order
+            {
+                OrderNumber = "VEL-SAL-03", CustomerName = "C", CustomerEmail = "c@test.com",
+                ShippingAddress = "S3", City = "Craiova", PostalCode = "200100",
+                Subtotal = 999m, TotalAmount = 999m, Status = "New", CreatedAt = today.AddHours(15) // Unpaid -> must NOT count!
+            }
+        );
+        await ctx.SaveChangesAsync();
+
+        var analytics = new SalesAnalyticsService(ctx);
+        var report = await analytics.GetSalesReportAsync(today.AddDays(-6), today);
+
+        Assert.Equal(1000.00m, report.TotalRevenue);
+        Assert.Equal(2, report.OrderCount);
+        Assert.Equal(500.00m, report.AverageOrderValue);
+        Assert.Equal(7, report.DailySeries.Count);
+        Assert.Single(report.TopProducts);
+        Assert.Equal(5, report.TopProducts[0].UnitsSold);
+    }
+
+    // ==================== B6: TRANSACTIONAL EMAIL CONFIRMATION ====================
+
+    [Fact]
+    public async Task T21_TransactionalEmail_DispatchedAndLoggedOnConfirmedWebhookPayment()
+    {
+        var (ctx, conn) = CreateSqliteContext();
+        using var _ = conn;
+        var product = await ctx.Products.FirstAsync();
+
+        var order = new Order
+        {
+            OrderNumber = "VEL-MAIL-01",
+            CustomerName = "Email Client",
+            CustomerEmail = "receipt@velaris-test.com",
+            ShippingAddress = "Str. Mail 1",
+            City = "Craiova",
+            PostalCode = "200100",
+            Subtotal = product.Price,
+            TotalAmount = product.Price,
+            Status = "New",
+            StripeSessionId = "cs_mail_01",
+            Items = new List<OrderItem>
+            {
+                new() { ProductId = product.Id, SKU = product.SKU, ProductName = product.Name, SelectedSize = "M", UnitPrice = product.Price, Quantity = 1 }
+            }
+        };
+        ctx.Orders.Add(order);
+        await ctx.SaveChangesAsync();
+
+        var cfg = CreateTestConfig();
+        var emailService = new EmailService(ctx, cfg, NullLogger<EmailService>.Instance);
+        var webhook = new StripeWebhookService(ctx, new InventoryService(ctx), cfg, emailService);
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            id = "evt_mail_01",
+            type = "checkout.session.completed",
+            data = new { @object = new { id = "cs_mail_01", metadata = new { order_number = "VEL-MAIL-01" } } }
+        });
+        var sig = webhook.GenerateStripeSignatureHeader(payload);
+
+        var (ok, _, _) = await webhook.ProcessWebhookAsync(payload, sig);
+        Assert.True(ok);
+
+        var logged = await ctx.SentEmails.FirstOrDefaultAsync(e => e.OrderNumber == "VEL-MAIL-01");
+        Assert.NotNull(logged);
+        Assert.Equal("receipt@velaris-test.com", logged!.RecipientEmail);
+        Assert.Contains("VEL-MAIL-01", logged.Subject);
+        Assert.Contains(product.Name, logged.HtmlBody);
     }
 }

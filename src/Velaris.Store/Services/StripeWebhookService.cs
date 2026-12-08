@@ -13,16 +13,19 @@ public class StripeWebhookService
 {
     private readonly VelarisDbContext _context;
     private readonly InventoryService _inventoryService;
+    private readonly EmailService? _emailService;
     private readonly string _webhookSecret;
     private const long MaxToleranceSeconds = 300; // 5 minutes replay protection
 
     public StripeWebhookService(
         VelarisDbContext context,
         InventoryService inventoryService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        EmailService? emailService = null)
     {
         _context = context;
         _inventoryService = inventoryService;
+        _emailService = emailService;
         _webhookSecret = configuration["Stripe:WebhookSecret"]
             ?? Environment.GetEnvironmentVariable("STRIPE_WEBHOOK_SECRET")
             ?? "whsec_velaris_sandbox_secret_2026";
@@ -200,6 +203,12 @@ public class StripeWebhookService
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+
+                // Dispatch transactional order confirmation email via Mailtrap SMTP / Outbox (B6 Bonus)
+                if (_emailService != null)
+                {
+                    await _emailService.SendOrderConfirmationAsync(order);
+                }
 
                 return (true, 200, $"Payment confirmed for {order.OrderNumber}. Status -> Paid; inventory deducted atomically.");
             }

@@ -4,7 +4,7 @@
 **VELARIS** is a full-stack e-commerce web application developed for the **E-Commerce Semester Project, Academic Year 2026–2027**.  
 Inspired by contemporary European quiet luxury tailoring and minimalist capsule wardrobes, the catalogue features **32 curated garments (16 Women + 16 Men)** across knitwear & cashmere, European linen & poplin shirts, tailored wool trousers & clean denim, and structured coats & blazers.
 
-The platform delivers the complete end-to-end online shopping lifecycle: faceted search & sorting, persistent shopping cart, customer wishlist, user accounts with RBAC, multi-step checkout with promo discount coupons, Stripe Sandbox payment (approved & declined test cards) with HMAC-SHA256 webhook verification, atomic optimistic-concurrency inventory management (`RowVersion`), customer order history, a custom Admin Dashboard (Products + image upload, Categories, Orders filterable by status, Coupons), and **17 automated xUnit tests**.
+The platform delivers the complete end-to-end online shopping lifecycle: faceted search & sorting (`B1`), data-driven product recommendations (`B2`), verified-buyer reviews & ratings with admin moderation (`B3`), interactive Sales Dashboard (`B4`), persistent shopping cart (`A3`), customer wishlist (`B7`), user accounts with RBAC (`A4`, `A10`), multi-step checkout with promo discount coupons (`A5`, `B5`), Stripe Sandbox payment (approved & declined test cards) with HMAC-SHA256 webhook verification (`A6`), Mailtrap SMTP transactional order receipts (`B6`), atomic optimistic-concurrency inventory management (`A7`, `RowVersion`), customer order history (`A8`), a custom Admin Dashboard (`A9`), and **21 automated xUnit tests (`A12`)**.
 
 ---
 
@@ -156,11 +156,11 @@ dotnet run --project src/Velaris.Store --launch-profile http
 > 2. The **seed script executes**, loading all **32 garments (Women & Men)** and **4 demo promo codes**.  
 > 3. Standard test accounts are provisioned automatically.
 
-### 4. Run Automated xUnit Tests (`A12` — 17 Tests)
+### 4. Run Automated xUnit Tests (`A12` — 21 Tests)
 ```bash
 dotnet test tests/Velaris.Tests/Velaris.Tests.csproj
 ```
-*(Verifies Cart & stock rejection `A3`, Wishlist `B7`, Promo Coupons `B5`, Atomic stock deduction & `RowVersion` concurrency `A7`, Stripe HMAC-SHA256 webhook valid/invalid/declined/idempotent `A6`, Order State Machine `A9`, and `[Authorize(Roles="Admin")]` `A10`.)*
+*(Verifies Cart & stock rejection `A3`, Wishlist `B7`, Promo Coupons `B5`, Atomic stock deduction & `RowVersion` concurrency `A7`, Stripe HMAC-SHA256 webhook valid/invalid/declined/idempotent `A6`, Order State Machine `A9`, `[Authorize(Roles="Admin")]` on all 8 Admin pages `A10`, Recommendations `B2`, Verified Reviews `B3`, Sales Analytics `B4`, and Transactional Email `B6`.)*
 
 ### 5. Open in Browser & Demo Credentials
 - **Storefront:** `http://localhost:5059`
@@ -223,8 +223,9 @@ dotnet test tests/Velaris.Tests/Velaris.Tests.csproj
 | **5.7** | Atomic inventory deduction with optimistic concurrency lock (`RowVersion`) | `A7` | Stefan | **Done** |
 | **5.8** | Customer order history portal (`/Account/Orders`) with live status badges | `A8` | Andreea | **Done** |
 | **5.9** | Custom admin back-office (`/Admin`) for product/coupon CRUD and order state machine | `A9`, `A10` | Stefan | **Done** |
-| **5.10** | Automated xUnit test suite (**17 passing tests** covering cart, coupons, concurrency, webhooks, RBAC) | `A12` | Stefan | **Done** |
-| **5.11** | Quiet Luxury catalog refresh (32 Women & Men SKUs), responsive header hardening, PR merges & `P3` tag | `A10`, `A11` | Andreea + Stefan | **Done** |
+| **5.10** | Automated xUnit test suite (**21 passing tests** covering A3, A6, A7, A9, A10, B2, B3, B4, B5, B6, B7) | `A12` | Stefan | **Done** |
+| **5.11** | Complete Bonus Suite: Recommendations (`B2`), Verified Reviews (`B3`), Sales Dashboard (`B4`), Mailtrap Email (`B6`) | `B2`, `B3`, `B4`, `B6` | Andreea + Stefan | **Done** |
+| **5.12** | Quiet Luxury catalog refresh (32 Women & Men SKUs), responsive header hardening, PR merges, P3 Slides & `P3` tag | `A10`, `A11` | Andreea + Stefan | **Done** |
 
 ---
 
